@@ -1,3 +1,10 @@
+USE delivery_logistics;
+
+DROP PROCEDURE IF EXISTS sp_assign_driver;
+DROP PROCEDURE IF EXISTS sp_monthly_cod_report;
+DROP PROCEDURE IF EXISTS sp_complete_delivery;
+DROP PROCEDURE IF EXISTS sp_cancel_order;
+
 DELIMITER $$
 
 CREATE PROCEDURE sp_assign_driver(
@@ -205,7 +212,6 @@ END$$
 DELIMITER ;
 
 DELIMITER $$
-
 CREATE PROCEDURE sp_complete_delivery(
     IN p_assignment_id INT,
     IN p_delivery_result VARCHAR(20),
@@ -219,6 +225,10 @@ BEGIN
     DECLARE v_status VARCHAR(20);
     DECLARE v_start DATETIME;
     DECLARE v_end DATETIME;
+
+    -- COD variables
+    DECLARE v_cod_amount DECIMAL(15,2);
+    DECLARE v_total_collected DECIMAL(15,2);
 
     DECLARE EXIT HANDLER FOR SQLEXCEPTION
     BEGIN
@@ -256,17 +266,21 @@ BEGIN
         SET MESSAGE_TEXT = 'Assignment does not exist';
     END IF;
 
-    -- 4. Lock related records
-    SELECT order_status INTO v_order_status
+    -- 4. Lock order and retrieve required COD
+    SELECT order_status, cod_amount
+    INTO v_order_status, v_cod_amount
     FROM orders
     WHERE order_id = v_order_id
     FOR UPDATE;
 
-    SELECT driver_status INTO v_driver_status
+    -- 5. Lock driver
+    SELECT driver_status
+    INTO v_driver_status
     FROM driver
     WHERE driver_id = v_driver_id
     FOR UPDATE;
 
+    -- 6. Lock assignment
     SELECT status, delivery_start_time
     INTO v_status, v_start
     FROM assignment
@@ -275,7 +289,7 @@ BEGIN
       AND driver_id = v_driver_id
     FOR UPDATE;
 
-    -- 5. Validate current status
+    -- 7. Validate current status
     IF v_order_status IS NULL
        OR v_order_status <> 'In Transit'
        OR v_status IS NULL
@@ -293,7 +307,7 @@ BEGIN
         SET MESSAGE_TEXT = 'Delivery end precedes start';
     END IF;
 
-    -- 6. Update assignment
+    -- 8. Update assignment result
     UPDATE assignment
     SET status = p_delivery_result,
         delivery_end_time = v_end,
@@ -305,17 +319,34 @@ BEGIN
             END
     WHERE assignment_id = p_assignment_id;
 
-    -- 7. Update order if delivery succeeds
+    -- 9. Process successful delivery
     IF p_delivery_result = 'Completed' THEN
 
-        UPDATE orders
-        SET order_status = 'Delivered',
-            delivery_date = v_end
-        WHERE order_id = v_order_id;
+        -- Calculate total COD collected
+        SELECT COALESCE(SUM(amount_collected), 0)
+        INTO v_total_collected
+        FROM cod_collection
+        WHERE order_id = v_order_id
+        FOR UPDATE;
+
+        -- Complete order only when COD is satisfied
+        IF v_cod_amount = 0
+           OR v_total_collected >= v_cod_amount
+        THEN
+
+            UPDATE orders
+            SET order_status = 'Delivered',
+                delivery_date = v_end
+            WHERE order_id = v_order_id;
+
+        END IF;
+
+        -- Otherwise, order remains In Transit
+        -- until the COD trigger completes it.
 
     END IF;
 
-    -- 8. Release driver if no active assignment
+    -- 10. Release driver
     UPDATE driver
     SET driver_status = 'Available'
     WHERE driver_id = v_driver_id
