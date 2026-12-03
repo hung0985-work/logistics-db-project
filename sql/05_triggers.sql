@@ -56,6 +56,12 @@ DROP TRIGGER IF EXISTS trg_cod_before_insert;
 
 DELIMITER $$
 
+USE delivery_logistics;
+
+DROP TRIGGER IF EXISTS trg_cod_before_insert;
+
+DELIMITER $$
+
 CREATE TRIGGER trg_cod_before_insert
 BEFORE INSERT ON cod_collection
 FOR EACH ROW
@@ -112,8 +118,7 @@ BEGIN
     SELECT COALESCE(SUM(amount_collected), 0)
     INTO v_total_collected
     FROM cod_collection
-    WHERE order_id = NEW.order_id
-    FOR UPDATE;
+    WHERE order_id = NEW.order_id;
 
     -- 8. Prevent excessive COD collection
     IF v_total_collected + NEW.amount_collected
@@ -127,6 +132,12 @@ BEGIN
 END$$
 
 DELIMITER ;
+
+USE delivery_logistics;
+
+DROP TRIGGER IF EXISTS trg_payment_before_insert;
+
+DELIMITER $$
 
 USE delivery_logistics;
 
@@ -192,8 +203,7 @@ BEGIN
         INTO v_total_paid
         FROM payment
         WHERE order_id = NEW.order_id
-          AND payment_type = 'Customer'
-        FOR UPDATE;
+          AND payment_type = 'Customer';
 
         -- Prevent excessive shipping fee payment
         IF v_total_paid + NEW.amount > v_shipping_fee THEN
