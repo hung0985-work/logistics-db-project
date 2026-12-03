@@ -1,231 +1,511 @@
 -- =============================================================
--- 02_sample_data.sql  |  Delivery & Logistics Management System
--- PART 1 - MASTER DATA: customer, staff, driver, route, orders, order_route
--- customer 20 | staff 10 | driver 12 | route 15 | orders 45 | order_route
--- orders: 20 Delivered, 10 In Transit, 10 Pending, 5 Cancelled
--- Run after 01_schema.sql, before 03_views / 04_procedures / 05_triggers
+-- 02_sample_data.sql | Delivery & Logistics Management System
+-- MySQL 8.0.46 | Deterministic synthetic historical data
+-- Run AFTER 01_schema.sql and BEFORE 05_triggers.sql on a fresh DB.
+-- WARNING: This seed replaces ALL data in the nine project tables.
+-- On an existing DB with triggers installed, run the optional reset
+-- instructions below, then reinstall triggers using 05_triggers.sql.
+-- Payment convention: Customer = shipping fee; Driver = COD remittance.
 -- =============================================================
 USE delivery_logistics;
+SET NAMES utf8mb4;
 
+-- OPTIONAL: if triggers are already installed, execute these three
+-- statements separately before running this file, then run 05_triggers.sql:
+-- DROP TRIGGER IF EXISTS trg_cod_after_insert;
+-- DROP TRIGGER IF EXISTS trg_cod_before_insert;
+-- DROP TRIGGER IF EXISTS trg_payment_before_insert;
+
+-- Reset all tables and AUTO_INCREMENT values for deterministic IDs.
+SET @previous_fk_checks = @@FOREIGN_KEY_CHECKS;
 SET FOREIGN_KEY_CHECKS = 0;
-TRUNCATE TABLE payment; TRUNCATE TABLE cod_collection; TRUNCATE TABLE assignment;
-TRUNCATE TABLE order_route; TRUNCATE TABLE orders; TRUNCATE TABLE route;
-TRUNCATE TABLE driver; TRUNCATE TABLE staff; TRUNCATE TABLE customer;
-SET FOREIGN_KEY_CHECKS = 1;
+TRUNCATE TABLE payment;
+TRUNCATE TABLE cod_collection;
+TRUNCATE TABLE assignment;
+TRUNCATE TABLE order_route;
+TRUNCATE TABLE orders;
+TRUNCATE TABLE route;
+TRUNCATE TABLE driver;
+TRUNCATE TABLE staff;
+TRUNCATE TABLE customer;
+SET FOREIGN_KEY_CHECKS = @previous_fk_checks;
 
--- ---------- CUSTOMER (20) ----------
-INSERT INTO customer (full_name, phone_number, email, address, business_name) VALUES
-('Nguyễn Văn An', '0901234501', 'an.nguyen@gmail.com', '12 Lê Lợi, Q.1, TP.HCM', 'Shop Thời Trang An An'),
-('Trần Thị Bình', '0901234502', 'binh.tran@gmail.com', '45 Nguyễn Trãi, Q.5, TP.HCM', 'Bình Mỹ Phẩm'),
-('Lê Hoàng Cường', '0901234503', 'cuong.le@yahoo.com', '88 Cách Mạng Tháng 8, Q.3, TP.HCM', NULL),
-('Phạm Thu Dung', '0901234504', 'dung.pham@gmail.com', '23 Hai Bà Trưng, Hoàn Kiếm, Hà Nội', 'Dung Handmade'),
-('Hoàng Minh Đức', '0901234505', 'duc.hoang@outlook.com', '150 Láng Hạ, Đống Đa, Hà Nội', 'Đức Điện Tử'),
-('Võ Ngọc Hà', '0901234506', 'ha.vo@gmail.com', '9 Trần Phú, Hải Châu, Đà Nẵng', NULL),
-('Đặng Quốc Huy', '0901234507', 'huy.dang@gmail.com', '77 Võ Văn Tần, Q.3, TP.HCM', 'Huy Sneaker Store'),
-('Bùi Thị Lan', '0901234508', 'lan.bui@gmail.com', '31 Phan Đình Phùng, Ba Đình, Hà Nội', 'Lan Organic Food'),
-('Đỗ Văn Long', '0901234509', 'long.do@yahoo.com', '210 Nguyễn Văn Linh, Q.7, TP.HCM', NULL),
-('Ngô Thị Mai', '0901234510', 'mai.ngo@gmail.com', '5 Bạch Đằng, Hải Châu, Đà Nẵng', 'Mai Bakery'),
-('Dương Văn Nam', '0901234511', 'nam.duong@gmail.com', '66 Điện Biên Phủ, Bình Thạnh, TP.HCM', 'Nam Phụ Kiện Điện Thoại'),
-('Lý Thị Oanh', '0901234512', 'oanh.ly@outlook.com', '18 Xuân Thủy, Cầu Giấy, Hà Nội', NULL),
-('Trịnh Văn Phúc', '0901234513', 'phuc.trinh@gmail.com', '102 Lý Thường Kiệt, Q.10, TP.HCM', 'Phúc Gia Dụng'),
-('Mai Thị Quỳnh', '0901234514', 'quynh.mai@gmail.com', '40 Nguyễn Văn Cừ, Ninh Kiều, Cần Thơ', 'Quỳnh Shop'),
-('Châu Minh Sơn', '0901234515', 'son.chau@yahoo.com', '7 Lạch Tray, Ngô Quyền, Hải Phòng', NULL),
-('Huỳnh Thị Thảo', '0901234516', 'thao.huynh@gmail.com', '55 Phạm Văn Đồng, Thủ Đức, TP.HCM', 'Thảo Kids'),
-('Tạ Quang Tuấn', '0901234517', 'tuan.ta@gmail.com', '120 Kim Mã, Ba Đình, Hà Nội', 'Tuấn Sách Cũ'),
-('Phan Thị Uyên', '0901234518', 'uyen.phan@outlook.com', '14 Nguyễn Huệ, Q.1, TP.HCM', NULL),
-('Kiều Văn Vinh', '0901234519', 'vinh.kieu@gmail.com', '33 Lê Duẩn, Thanh Khê, Đà Nẵng', 'Vinh Đồ Gỗ'),
-('Lâm Thị Yến', '0901234520', 'yen.lam@gmail.com', '81 Hùng Vương, Biên Hòa, Đồng Nai', 'Yến Nông Sản');
+START TRANSACTION;
 
--- ---------- DRIVER (12) ----------
-INSERT INTO driver (full_name, phone_number, vehicle_number, license_number, region) VALUES
-('Nguyễn Văn Hải', '0912000001', '59-X1 123.45', '790012345601', 'TP.HCM'),
-('Trần Văn Khoa', '0912000002', '59-X2 234.56', '790012345602', 'TP.HCM'),
-('Lê Minh Tâm', '0912000003', '51-C1 345.67', '790012345603', 'TP.HCM'),
-('Phạm Quốc Bảo', '0912000004', '59-K1 456.78', '790012345604', 'TP.HCM'),
-('Hoàng Văn Thắng', '0912000005', '29-B1 567.89', '010012345605', 'Hà Nội'),
-('Vũ Đình Trọng', '0912000006', '29-D2 678.90', '010012345606', 'Hà Nội'),
-('Đỗ Mạnh Hùng', '0912000007', '30-E1 789.01', '010012345607', 'Hà Nội'),
-('Ngô Văn Lực', '0912000008', '43-F1 890.12', '480012345608', 'Đà Nẵng'),
-('Bùi Tấn Phát', '0912000009', '43-G1 901.23', '480012345609', 'Đà Nẵng'),
-('Trương Văn Lộc', '0912000010', '65-H1 012.34', '920012345610', 'Cần Thơ'),
-('Đinh Công Minh', '0912000011', '15-K1 112.23', '310012345611', 'Hải Phòng'),
-('Lương Văn Tài', '0912000012', '60-L1 223.34', '750012345612', 'Đồng Nai');
+-- 1. CUSTOMER (20 records)
+INSERT INTO customer (
+    customer_id, full_name, phone_number, email, address, business_name, created_at
+) VALUES
+    (1, 'Nguyễn Văn An', '0901234501', 'customer01@example.com', '12 Nguyễn Đình Chiểu, Q.3, TP.HCM', 'Shop An', '2026-06-01 08:00:00'),
+    (2, 'Trần Thị Bình', '0901234502', 'customer02@example.com', '45 Nguyễn Trãi, Q.5, TP.HCM', 'Shop Bình', '2026-06-02 08:00:00'),
+    (3, 'Lê Hoàng Cường', '0901234503', 'customer03@example.com', '25 Huỳnh Tấn Phát, Q.7, TP.HCM', NULL, '2026-06-03 08:00:00'),
+    (4, 'Phạm Thu Dung', '0901234504', 'customer04@example.com', '88 Lý Thường Kiệt, Q.10, TP.HCM', 'Shop Dung', '2026-06-04 08:00:00'),
+    (5, 'Hoàng Minh Đức', '0901234505', 'customer05@example.com', '66 Điện Biên Phủ, Bình Thạnh, TP.HCM', 'Shop Đức', '2026-06-05 08:00:00'),
+    (6, 'Võ Ngọc Hà', '0901234506', 'customer06@example.com', '8 Phan Xích Long, Phú Nhuận, TP.HCM', NULL, '2026-06-06 08:00:00'),
+    (7, 'Đặng Quốc Huy', '0901234507', 'customer07@example.com', '17 Đặng Văn Bi, Thủ Đức, TP.HCM', 'Shop Huy', '2026-06-07 08:00:00'),
+    (8, 'Bùi Thanh Lan', '0901234508', 'customer08@example.com', '12 Nguyễn Đình Chiểu, Q.3, TP.HCM', 'Shop Lan', '2026-06-08 08:00:00'),
+    (9, 'Phan Minh Long', '0901234509', 'customer09@example.com', '45 Nguyễn Trãi, Q.5, TP.HCM', NULL, '2026-06-09 08:00:00'),
+    (10, 'Đỗ Thị Mai', '0901234510', 'customer10@example.com', '25 Huỳnh Tấn Phát, Q.7, TP.HCM', 'Shop Mai', '2026-06-10 08:00:00'),
+    (11, 'Ngô Văn Nam', '0901234511', 'customer11@example.com', '88 Lý Thường Kiệt, Q.10, TP.HCM', 'Shop Nam', '2026-06-11 08:00:00'),
+    (12, 'Hồ Ngọc Oanh', '0901234512', 'customer12@example.com', '66 Điện Biên Phủ, Bình Thạnh, TP.HCM', NULL, '2026-06-12 08:00:00'),
+    (13, 'Dương Minh Phúc', '0901234513', 'customer13@example.com', '8 Phan Xích Long, Phú Nhuận, TP.HCM', 'Shop Phúc', '2026-06-13 08:00:00'),
+    (14, 'Vũ Thị Quỳnh', '0901234514', 'customer14@example.com', '17 Đặng Văn Bi, Thủ Đức, TP.HCM', 'Shop Quỳnh', '2026-06-14 08:00:00'),
+    (15, 'Trịnh Văn Sơn', '0901234515', 'customer15@example.com', '12 Nguyễn Đình Chiểu, Q.3, TP.HCM', NULL, '2026-06-15 08:00:00'),
+    (16, 'Nguyễn Thu Trang', '0901234516', 'customer16@example.com', '45 Nguyễn Trãi, Q.5, TP.HCM', 'Shop Trang', '2026-06-16 08:00:00'),
+    (17, 'Lê Minh Tuấn', '0901234517', 'customer17@example.com', '25 Huỳnh Tấn Phát, Q.7, TP.HCM', 'Shop Tuấn', '2026-06-17 08:00:00'),
+    (18, 'Trần Hải Uyên', '0901234518', 'customer18@example.com', '88 Lý Thường Kiệt, Q.10, TP.HCM', NULL, '2026-06-18 08:00:00'),
+    (19, 'Kiều Văn Vinh', '0901234519', 'customer19@example.com', '66 Điện Biên Phủ, Bình Thạnh, TP.HCM', 'Shop Vinh', '2026-06-19 08:00:00'),
+    (20, 'Lâm Thị Yến', '0901234520', 'customer20@example.com', '8 Phan Xích Long, Phú Nhuận, TP.HCM', 'Shop Yến', '2026-06-20 08:00:00');
 
--- ---------- ROUTE (15) ----------
--- estimated_time in minutes
-INSERT INTO route (route_name, origin, destination, distance_km, estimated_time) VALUES
-('HCM Q.1 - Q.7', 'Q.1, TP.HCM', 'Q.7, TP.HCM', 8.5, 35),
-('HCM Q.3 - Bình Thạnh', 'Q.3, TP.HCM', 'Bình Thạnh, TP.HCM', 6.0, 25),
-('HCM Q.5 - Q.10', 'Q.5, TP.HCM', 'Q.10, TP.HCM', 4.2, 20),
-('HCM Q.1 - Thủ Đức', 'Q.1, TP.HCM', 'Thủ Đức, TP.HCM', 15.0, 50),
-('HCM Hub Tân Bình - Nội thành', 'Hub Tân Bình, TP.HCM', 'Nội thành, TP.HCM', 10.0, 40),
-('TP.HCM - Biên Hòa', 'TP.HCM', 'Biên Hòa', 32.0, 75),
-('TP.HCM - Cần Thơ', 'TP.HCM', 'Cần Thơ', 170.0, 225),
-('HN Hoàn Kiếm - Cầu Giấy', 'Hoàn Kiếm, Hà Nội', 'Cầu Giấy, Hà Nội', 7.5, 30),
-('HN Ba Đình - Đống Đa', 'Ba Đình, Hà Nội', 'Đống Đa, Hà Nội', 5.0, 25),
-('HN Hub Long Biên - Nội thành', 'Hub Long Biên, Hà Nội', 'Nội thành, Hà Nội', 12.0, 45),
-('Hà Nội - Hải Phòng', 'Hà Nội', 'Hải Phòng', 120.0, 150),
-('ĐN Hải Châu - Thanh Khê', 'Hải Châu, Đà Nẵng', 'Thanh Khê, Đà Nẵng', 4.5, 20),
-('Đà Nẵng - Hội An', 'Đà Nẵng', 'Hội An', 30.0, 55),
-('TP.HCM - Đà Nẵng (Trục Bắc-Nam)', 'TP.HCM', 'Đà Nẵng', 960.0, 1200),
-('Hà Nội - Đà Nẵng (Trục Bắc-Nam)', 'Hà Nội', 'Đà Nẵng', 770.0, 960);
+-- 2. STAFF (10 records)
+INSERT INTO staff (
+    staff_id, full_name, role, phone, email
+) VALUES
+    (1, 'Nguyễn Thị Hồng', 'Operations Manager', '0933000001', 'staff01@example.com'),
+    (2, 'Trần Quang Vũ', 'Dispatcher', '0933000002', 'staff02@example.com'),
+    (3, 'Lê Thị Ngọc', 'Dispatcher', '0933000003', 'staff03@example.com'),
+    (4, 'Phạm Văn Toàn', 'Dispatcher', '0933000004', 'staff04@example.com'),
+    (5, 'Đỗ Minh Châu', 'Customer Service', '0933000005', 'staff05@example.com'),
+    (6, 'Vũ Thu Hương', 'Customer Service', '0933000006', 'staff06@example.com'),
+    (7, 'Hoàng Đức Anh', 'Finance Officer', '0933000007', 'staff07@example.com'),
+    (8, 'Bùi Minh Tâm', 'COD Officer', '0933000008', 'staff08@example.com'),
+    (9, 'Cao Thị Linh', 'Reconciliation Officer', '0933000009', 'staff09@example.com'),
+    (10, 'Lưu Quốc Bảo', 'IT Administrator', '0933000010', 'staff10@example.com');
 
--- ---------- STAFF (10) ----------
-INSERT INTO staff (full_name, role, phone, email) VALUES
-('Nguyễn Thị Hồng', 'Operations Manager', '0933000001', 'hong.nguyen@logistics.vn'),
-('Trần Quang Vũ', 'Dispatcher', '0933000002', 'vu.tran@logistics.vn'),
-('Lê Thị Ngọc', 'Dispatcher', '0933000003', 'ngoc.le@logistics.vn'),
-('Phạm Văn Toàn', 'Accountant', '0933000004', 'toan.pham@logistics.vn'),
-('Võ Thị Kim', 'Accountant', '0933000005', 'kim.vo@logistics.vn'),
-('Hồ Minh Khang', 'Customer Service', '0933000006', 'khang.ho@logistics.vn'),
-('Đặng Thị Thu', 'Customer Service', '0933000007', 'thu.dang@logistics.vn'),
-('Bùi Văn Hưng', 'Warehouse Supervisor', '0933000008', 'hung.bui@logistics.vn'),
-('Cao Thị Linh', 'COD Reconciliation Officer', '0933000009', 'linh.cao@logistics.vn'),
-('Lưu Đức Anh', 'IT Administrator', '0933000010', 'anh.luu@logistics.vn');
+-- 3. DRIVER; statuses derived from final active assignments (12 records)
+INSERT INTO driver (
+    driver_id, full_name, phone_number, vehicle_number, license_number, region, driver_status
+) VALUES
+    (1, 'Nguyễn Văn Hải', '0912000001', '59-X1 101.01', '790012345601', 'TP.HCM', 'Busy'),
+    (2, 'Trần Văn Khoa', '0912000002', '59-X1 102.02', '790012345602', 'TP.HCM', 'Busy'),
+    (3, 'Lê Minh Tâm', '0912000003', '59-X1 103.03', '790012345603', 'TP.HCM', 'Busy'),
+    (4, 'Phạm Quốc Bảo', '0912000004', '59-X1 104.04', '790012345604', 'TP.HCM', 'Busy'),
+    (5, 'Hoàng Văn Đức', '0912000005', '59-X1 105.05', '790012345605', 'TP.HCM', 'Busy'),
+    (6, 'Võ Thành Công', '0912000006', '59-X1 106.06', '790012345606', 'TP.HCM', 'Busy'),
+    (7, 'Bùi Quốc Hùng', '0912000007', '59-X1 107.07', '790012345607', 'TP.HCM', 'Busy'),
+    (8, 'Đỗ Minh Sơn', '0912000008', '59-X1 108.08', '790012345608', 'TP.HCM', 'Busy'),
+    (9, 'Ngô Thanh Phong', '0912000009', '59-X1 109.09', '790012345609', 'TP.HCM', 'Busy'),
+    (10, 'Dương Văn Tùng', '0912000010', '59-X1 110.10', '790012345610', 'TP.HCM', 'Busy'),
+    (11, 'Đinh Công Minh', '0912000011', '59-X1 111.11', '790012345611', 'TP.HCM', 'Available'),
+    (12, 'Lương Văn Tài', '0912000012', '59-X1 112.12', '790012345612', 'TP.HCM', 'Available');
 
--- ---------- ORDERS (45): 20 Delivered, 10 In Transit, 10 Pending, 5 Cancelled ----------
--- delivery_date is filled only for Delivered orders; cod_amount = 0 means non-COD order
-INSERT INTO orders (customer_id, staff_id, pickup_address, delivery_address, receiver_name, receiver_phone,
-                    order_date, delivery_date, shipping_fee, cod_amount, order_status,
-                    cancel_reason, cancelled_at) VALUES
-(3, 6, '88 Cách Mạng Tháng 8, Q.3, TP.HCM', '17 Đặng Văn Bi, Thủ Đức, TP.HCM', 'Phan Văn Tú', '0970000137', '2026-07-01 15:00:00', '2026-07-02 14:00:00', 25000, 0, 'Delivered', NULL, NULL),
-(7, 6, '77 Võ Văn Tần, Q.3, TP.HCM', '66 Mậu Thân, Ninh Kiều, Cần Thơ', 'Đỗ Quang Vinh', '0970000274', '2026-07-01 17:00:00', '2026-07-03 02:00:00', 45000, 2500000, 'Delivered', NULL, NULL),
-(5, 6, '150 Láng Hạ, Đống Đa, Hà Nội', '20 Nguyễn Văn Linh, Hải Châu, Đà Nẵng', 'Trần Văn Bảo', '0970000411', '2026-07-09 10:45:00', NULL, 75000, 150000, 'Cancelled', 'Shop hết hàng, yêu cầu hủy', '2026-07-09 13:45:00'),
-(10, 2, '5 Bạch Đằng, Hải Châu, Đà Nẵng', '15 Trần Hưng Đạo, Hội An, Quảng Nam', 'Phan Văn Tú', '0970000548', '2026-07-12 16:30:00', '2026-07-13 16:30:00', 25000, 250000, 'Delivered', NULL, NULL),
-(19, 2, '33 Lê Duẩn, Thanh Khê, Đà Nẵng', '8 Phan Xích Long, Phú Nhuận, TP.HCM', 'Hoàng Thị Nhung', '0970000685', '2026-07-13 16:00:00', NULL, 75000, 2500000, 'Cancelled', 'Sai địa chỉ giao hàng, không liên lạc được', '2026-07-13 19:00:00'),
-(5, 7, '150 Láng Hạ, Đống Đa, Hà Nội', '90 Nguyễn Văn Cừ, Long Biên, Hà Nội', 'Nguyễn Thị Hoa', '0970000822', '2026-07-26 15:30:00', '2026-07-27 03:30:00', 18000, 780000, 'Delivered', NULL, NULL),
-(1, 2, '12 Lê Lợi, Q.1, TP.HCM', '101 Nguyễn Thị Minh Khai, Q.1, TP.HCM', 'Đỗ Quang Vinh', '0970000959', '2026-07-29 12:00:00', '2026-07-29 19:00:00', 18000, 450000, 'Delivered', NULL, NULL),
-(11, 2, '66 Điện Biên Phủ, Bình Thạnh, TP.HCM', '66 Mậu Thân, Ninh Kiều, Cần Thơ', 'Đặng Thị Hạnh', '0970001096', '2026-07-30 14:45:00', '2026-08-01 04:45:00', 45000, 590000, 'Delivered', NULL, NULL),
-(8, 6, '31 Phan Đình Phùng, Ba Đình, Hà Nội', '12 Tây Sơn, Đống Đa, Hà Nội', 'Đặng Thị Hạnh', '0970001233', '2026-07-31 13:00:00', '2026-08-01 04:00:00', 25000, 150000, 'Delivered', NULL, NULL),
-(19, 2, '33 Lê Duẩn, Thanh Khê, Đà Nẵng', '8 Phan Xích Long, Phú Nhuận, TP.HCM', 'Hoàng Thị Nhung', '0970001370', '2026-08-19 14:15:00', '2026-08-23 03:15:00', 75000, 0, 'Delivered', NULL, NULL),
-(1, 6, '12 Lê Lợi, Q.1, TP.HCM', '77 Hà Huy Tập, Thanh Khê, Đà Nẵng', 'Đặng Thị Hạnh', '0970001507', '2026-08-20 11:00:00', '2026-08-23 14:00:00', 75000, 450000, 'Delivered', NULL, NULL),
-(13, 2, '102 Lý Thường Kiệt, Q.10, TP.HCM', '17 Đặng Văn Bi, Thủ Đức, TP.HCM', 'Lý Thị Hằng', '0970001644', '2026-08-21 12:45:00', '2026-08-21 22:45:00', 25000, 590000, 'Delivered', NULL, NULL),
-(13, 6, '102 Lý Thường Kiệt, Q.10, TP.HCM', '25 Huỳnh Tấn Phát, Q.7, TP.HCM', 'Ngô Thị Liên', '0970001781', '2026-08-27 17:45:00', '2026-08-28 01:45:00', 25000, 0, 'Delivered', NULL, NULL),
-(2, 7, '45 Nguyễn Trãi, Q.5, TP.HCM', '15 Trần Hưng Đạo, Hội An, Quảng Nam', 'Ngô Thị Liên', '0970001918', '2026-09-03 13:30:00', '2026-09-06 13:30:00', 75000, 450000, 'Delivered', NULL, NULL),
-(12, 7, '18 Xuân Thủy, Cầu Giấy, Hà Nội', '90 Nguyễn Văn Cừ, Long Biên, Hà Nội', 'Đỗ Quang Vinh', '0970002055', '2026-09-12 15:15:00', '2026-09-13 02:15:00', 18000, 780000, 'Delivered', NULL, NULL),
-(5, 7, '150 Láng Hạ, Đống Đa, Hà Nội', '12 Tây Sơn, Đống Đa, Hà Nội', 'Hoàng Thị Nhung', '0970002192', '2026-09-13 13:45:00', '2026-09-14 10:45:00', 25000, 0, 'Delivered', NULL, NULL),
-(19, 7, '33 Lê Duẩn, Thanh Khê, Đà Nẵng', '20 Nguyễn Văn Linh, Hải Châu, Đà Nẵng', 'Đặng Thị Hạnh', '0970002329', '2026-09-14 12:00:00', NULL, 18000, 450000, 'Cancelled', 'Sai địa chỉ giao hàng, không liên lạc được', '2026-09-14 18:00:00'),
-(4, 6, '23 Hai Bà Trưng, Hoàn Kiếm, Hà Nội', '56 Trần Duy Hưng, Cầu Giấy, Hà Nội', 'Vũ Văn Quang', '0970002466', '2026-09-17 16:45:00', '2026-09-18 16:45:00', 25000, 0, 'Delivered', NULL, NULL),
-(13, 2, '102 Lý Thường Kiệt, Q.10, TP.HCM', '15 Trần Hưng Đạo, Hội An, Quảng Nam', 'Đỗ Quang Vinh', '0970002603', '2026-09-19 11:45:00', '2026-09-22 12:45:00', 75000, 0, 'Delivered', NULL, NULL),
-(18, 7, '14 Nguyễn Huệ, Q.1, TP.HCM', '300 Ba Tháng Hai, Q.10, TP.HCM', 'Lý Thị Hằng', '0970002740', '2026-09-26 09:30:00', '2026-09-26 17:30:00', 18000, 1850000, 'Delivered', NULL, NULL),
-(17, 6, '120 Kim Mã, Ba Đình, Hà Nội', '12 Tây Sơn, Đống Đa, Hà Nội', 'Bùi Minh Trí', '0970002877', '2026-09-30 10:00:00', '2026-10-01 01:00:00', 25000, 320000, 'Delivered', NULL, NULL),
-(1, 7, '12 Lê Lợi, Q.1, TP.HCM', '77 Hà Huy Tập, Thanh Khê, Đà Nẵng', 'Đỗ Quang Vinh', '0970003014', '2026-10-03 13:45:00', NULL, 75000, 1850000, 'Cancelled', 'Khách đổi ý, tạo đơn mới', '2026-10-03 18:45:00'),
-(15, 7, '7 Lạch Tray, Ngô Quyền, Hải Phòng', '12 Tây Sơn, Đống Đa, Hà Nội', 'Nguyễn Thị Hoa', '0970003151', '2026-10-05 16:00:00', '2026-10-06 20:00:00', 45000, 780000, 'Delivered', NULL, NULL),
-(10, 2, '5 Bạch Đằng, Hải Châu, Đà Nẵng', '17 Đặng Văn Bi, Thủ Đức, TP.HCM', 'Đỗ Quang Vinh', '0970003288', '2026-10-10 16:30:00', NULL, 75000, 780000, 'Cancelled', 'Người nhận từ chối nhận hàng', '2026-10-10 18:30:00'),
-(10, 3, '5 Bạch Đằng, Hải Châu, Đà Nẵng', '8 Phan Xích Long, Phú Nhuận, TP.HCM', 'Lý Thị Hằng', '0970003425', '2026-10-11 14:15:00', '2026-10-14 22:15:00', 75000, 1850000, 'Delivered', NULL, NULL),
-(14, 3, '40 Nguyễn Văn Cừ, Ninh Kiều, Cần Thơ', '101 Nguyễn Thị Minh Khai, Q.1, TP.HCM', 'Lý Thị Hằng', '0970003562', '2026-10-16 17:45:00', NULL, 45000, 1850000, 'In Transit', NULL, NULL),
-(1, 2, '12 Lê Lợi, Q.1, TP.HCM', '66 Mậu Thân, Ninh Kiều, Cần Thơ', 'Đặng Thị Hạnh', '0970003699', '2026-10-17 09:45:00', NULL, 45000, 2500000, 'In Transit', NULL, NULL),
-(16, 2, '55 Phạm Văn Đồng, Thủ Đức, TP.HCM', '5 Phạm Văn Thuận, Biên Hòa, Đồng Nai', 'Trần Văn Bảo', '0970003836', '2026-10-18 15:15:00', NULL, 45000, 0, 'Pending', NULL, NULL),
-(15, 6, '7 Lạch Tray, Ngô Quyền, Hải Phòng', '3 Hàng Bài, Hoàn Kiếm, Hà Nội', 'Hoàng Thị Nhung', '0970003973', '2026-10-20 16:00:00', NULL, 45000, 590000, 'Pending', NULL, NULL),
-(13, 6, '102 Lý Thường Kiệt, Q.10, TP.HCM', '42 Xô Viết Nghệ Tĩnh, Bình Thạnh, TP.HCM', 'Phan Văn Tú', '0970004110', '2026-10-24 08:00:00', NULL, 25000, 450000, 'In Transit', NULL, NULL),
-(13, 2, '102 Lý Thường Kiệt, Q.10, TP.HCM', '8 Phan Xích Long, Phú Nhuận, TP.HCM', 'Ngô Thị Liên', '0970004247', '2026-10-24 08:45:00', NULL, 25000, 320000, 'Pending', NULL, NULL),
-(10, 3, '5 Bạch Đằng, Hải Châu, Đà Nẵng', '3 Hàng Bài, Hoàn Kiếm, Hà Nội', 'Lý Thị Hằng', '0970004384', '2026-10-24 10:45:00', NULL, 75000, 590000, 'In Transit', NULL, NULL),
-(14, 3, '40 Nguyễn Văn Cừ, Ninh Kiều, Cần Thơ', '25 Huỳnh Tấn Phát, Q.7, TP.HCM', 'Lê Thị Thanh', '0970004521', '2026-10-25 18:45:00', NULL, 45000, 590000, 'In Transit', NULL, NULL),
-(20, 2, '81 Hùng Vương, Biên Hòa, Đồng Nai', '101 Nguyễn Thị Minh Khai, Q.1, TP.HCM', 'Vũ Văn Quang', '0970004658', '2026-10-28 16:45:00', NULL, 45000, 1850000, 'Pending', NULL, NULL),
-(10, 3, '5 Bạch Đằng, Hải Châu, Đà Nẵng', '77 Hà Huy Tập, Thanh Khê, Đà Nẵng', 'Ngô Thị Liên', '0970004795', '2026-10-31 09:30:00', NULL, 18000, 1850000, 'Pending', NULL, NULL),
-(6, 2, '9 Trần Phú, Hải Châu, Đà Nẵng', '20 Nguyễn Văn Linh, Hải Châu, Đà Nẵng', 'Lý Thị Hằng', '0970004932', '2026-11-01 11:00:00', NULL, 25000, 1200000, 'Pending', NULL, NULL),
-(5, 2, '150 Láng Hạ, Đống Đa, Hà Nội', '3 Hàng Bài, Hoàn Kiếm, Hà Nội', 'Vũ Văn Quang', '0970005069', '2026-11-05 13:00:00', NULL, 25000, 0, 'In Transit', NULL, NULL),
-(4, 3, '23 Hai Bà Trưng, Hoàn Kiếm, Hà Nội', '10 Điện Biên Phủ, Hồng Bàng, Hải Phòng', 'Vũ Văn Quang', '0970005206', '2026-11-09 16:00:00', NULL, 45000, 150000, 'Pending', NULL, NULL),
-(13, 6, '102 Lý Thường Kiệt, Q.10, TP.HCM', '77 Hà Huy Tập, Thanh Khê, Đà Nẵng', 'Trần Văn Bảo', '0970005343', '2026-11-11 15:30:00', NULL, 75000, 2500000, 'In Transit', NULL, NULL),
-(18, 3, '14 Nguyễn Huệ, Q.1, TP.HCM', '101 Nguyễn Thị Minh Khai, Q.1, TP.HCM', 'Lê Thị Thanh', '0970005480', '2026-11-17 12:45:00', NULL, 18000, 450000, 'Pending', NULL, NULL),
-(4, 7, '23 Hai Bà Trưng, Hoàn Kiếm, Hà Nội', '3 Hàng Bài, Hoàn Kiếm, Hà Nội', 'Đặng Thị Hạnh', '0970005617', '2026-11-24 16:45:00', NULL, 25000, 590000, 'In Transit', NULL, NULL),
-(12, 6, '18 Xuân Thủy, Cầu Giấy, Hà Nội', '12 Tây Sơn, Đống Đa, Hà Nội', 'Vũ Văn Quang', '0970005754', '2026-11-25 11:15:00', NULL, 18000, 320000, 'In Transit', NULL, NULL),
-(11, 3, '66 Điện Biên Phủ, Bình Thạnh, TP.HCM', '5 Phạm Văn Thuận, Biên Hòa, Đồng Nai', 'Bùi Minh Trí', '0970005891', '2026-11-25 12:00:00', NULL, 45000, 320000, 'Pending', NULL, NULL),
-(9, 7, '210 Nguyễn Văn Linh, Q.7, TP.HCM', '15 Trần Hưng Đạo, Hội An, Quảng Nam', 'Hoàng Thị Nhung', '0970006028', '2026-11-27 16:45:00', NULL, 75000, 250000, 'In Transit', NULL, NULL),
-(13, 6, '102 Lý Thường Kiệt, Q.10, TP.HCM', '101 Nguyễn Thị Minh Khai, Q.1, TP.HCM', 'Lê Thị Thanh', '0970006165', '2026-11-28 15:15:00', NULL, 18000, 1200000, 'Pending', NULL, NULL);
+-- 4. ROUTE (15 records)
+INSERT INTO route (
+    route_id, route_name, origin, destination, distance_km, estimated_time
+) VALUES
+    (1, 'Q.3 -> Q.1', 'Q.3, TP.HCM', 'Q.1, TP.HCM', 4.2, 20),
+    (2, 'Q.5 -> Q.1', 'Q.5, TP.HCM', 'Q.1, TP.HCM', 5.8, 25),
+    (3, 'Q.7 -> Q.1', 'Q.7, TP.HCM', 'Q.1, TP.HCM', 8.5, 35),
+    (4, 'Q.10 -> Q.1', 'Q.10, TP.HCM', 'Q.1, TP.HCM', 6.3, 30),
+    (5, 'Bình Thạnh -> Q.1', 'Bình Thạnh, TP.HCM', 'Q.1, TP.HCM', 5.1, 25),
+    (6, 'Phú Nhuận -> Q.1', 'Phú Nhuận, TP.HCM', 'Q.1, TP.HCM', 4.7, 25),
+    (7, 'Thủ Đức -> Q.1', 'Thủ Đức, TP.HCM', 'Q.1, TP.HCM', 12.4, 45),
+    (8, 'Q.1 -> Q.3', 'Q.1, TP.HCM', 'Q.3, TP.HCM', 4.2, 20),
+    (9, 'Q.1 -> Q.5', 'Q.1, TP.HCM', 'Q.5, TP.HCM', 5.8, 25),
+    (10, 'Q.1 -> Q.7', 'Q.1, TP.HCM', 'Q.7, TP.HCM', 8.5, 35),
+    (11, 'Q.1 -> Q.10', 'Q.1, TP.HCM', 'Q.10, TP.HCM', 6.3, 30),
+    (12, 'Q.1 -> Bình Thạnh', 'Q.1, TP.HCM', 'Bình Thạnh, TP.HCM', 5.1, 25),
+    (13, 'Q.1 -> Phú Nhuận', 'Q.1, TP.HCM', 'Phú Nhuận, TP.HCM', 4.7, 25),
+    (14, 'Q.1 -> Thủ Đức', 'Q.1, TP.HCM', 'Thủ Đức, TP.HCM', 12.4, 45),
+    (15, 'Q.1 local', 'Q.1, TP.HCM', 'Q.1, TP.HCM', 2.5, 15);
 
--- ---------- ORDER_ROUTE (86) - multi-leg orders use several routes ----------
-INSERT INTO order_route (order_id, route_id, route_sequence) VALUES
-(1, 5, 1),
-(1, 2, 2),
-(2, 5, 1),
-(2, 7, 2),
-(3, 10, 1),
-(3, 15, 2),
-(3, 12, 3),
-(4, 13, 1),
-(5, 12, 1),
-(5, 14, 2),
-(5, 5, 3),
-(6, 8, 1),
-(7, 1, 1),
-(8, 5, 1),
-(8, 7, 2),
-(9, 9, 1),
-(9, 10, 2),
-(10, 12, 1),
-(10, 14, 2),
-(10, 5, 3),
-(11, 5, 1),
-(11, 14, 2),
-(11, 12, 3),
-(12, 5, 1),
-(13, 1, 1),
-(13, 5, 2),
-(14, 5, 1),
-(14, 14, 2),
-(14, 12, 3),
-(15, 9, 1),
-(16, 10, 1),
-(17, 12, 1),
-(18, 10, 1),
-(19, 5, 1),
-(19, 14, 2),
-(19, 12, 3),
-(20, 2, 1),
-(21, 9, 1),
-(21, 10, 2),
-(22, 5, 1),
-(22, 14, 2),
-(22, 12, 3),
-(23, 11, 1),
-(23, 10, 2),
-(24, 12, 1),
-(24, 14, 2),
-(24, 5, 3),
-(25, 12, 1),
-(25, 14, 2),
-(25, 5, 3),
-(26, 7, 1),
-(26, 5, 2),
-(27, 5, 1),
-(27, 7, 2),
-(28, 5, 1),
-(28, 6, 2),
-(29, 11, 1),
-(29, 10, 2),
-(30, 2, 1),
-(30, 5, 2),
-(31, 4, 1),
-(32, 12, 1),
-(32, 15, 2),
-(32, 10, 3),
-(33, 7, 1),
-(33, 5, 2),
-(34, 6, 1),
-(34, 5, 2),
-(35, 12, 1),
-(36, 13, 1),
-(37, 10, 1),
-(38, 10, 1),
-(38, 11, 2),
-(39, 5, 1),
-(39, 14, 2),
-(39, 12, 3),
-(40, 3, 1),
-(41, 10, 1),
-(41, 9, 2),
-(42, 9, 1),
-(43, 5, 1),
-(43, 6, 2),
-(44, 5, 1),
-(44, 14, 2),
-(44, 12, 3),
-(45, 3, 1);
+-- 5. ORDERS: 20 Delivered, 10 In Transit, 10 Pending, 5 Cancelled (45 records)
+INSERT INTO orders (
+    order_id, customer_id, staff_id, pickup_address, delivery_address, receiver_name, receiver_phone, order_date, delivery_date, shipping_fee, cod_amount, order_status, cancel_reason, cancelled_at
+) VALUES
+    (1, 1, 6, '12 Nguyễn Đình Chiểu, Q.3, TP.HCM', '25 Huỳnh Tấn Phát, Q.7, TP.HCM', 'Bùi Thanh Lan', '0970000001', '2026-07-01 09:00:00', '2026-07-01 13:00:00', 25000, 300000, 'Delivered', NULL, NULL),
+    (2, 2, 5, '45 Nguyễn Trãi, Q.5, TP.HCM', '66 Điện Biên Phủ, Bình Thạnh, TP.HCM', 'Phan Minh Long', '0970000002', '2026-07-07 10:00:00', '2026-07-07 14:00:00', 30000, 450000, 'Delivered', NULL, NULL),
+    (3, 3, 6, '25 Huỳnh Tấn Phát, Q.7, TP.HCM', '17 Đặng Văn Bi, Thủ Đức, TP.HCM', 'Đỗ Thị Mai', '0970000003', '2026-07-13 08:00:00', '2026-07-13 12:00:00', 35000, 600000, 'Delivered', NULL, NULL),
+    (4, 4, 5, '88 Lý Thường Kiệt, Q.10, TP.HCM', '45 Nguyễn Trãi, Q.5, TP.HCM', 'Ngô Văn Nam', '0970000004', '2026-07-19 09:00:00', '2026-07-19 13:00:00', 40000, 750000, 'Delivered', NULL, NULL),
+    (5, 5, 6, '66 Điện Biên Phủ, Bình Thạnh, TP.HCM', '88 Lý Thường Kiệt, Q.10, TP.HCM', 'Hồ Ngọc Oanh', '0970000005', '2026-07-25 10:00:00', '2026-07-25 14:00:00', 45000, 0, 'Delivered', NULL, NULL),
+    (6, 6, 5, '8 Phan Xích Long, Phú Nhuận, TP.HCM', '17 Đặng Văn Bi, Thủ Đức, TP.HCM', 'Dương Minh Phúc', '0970000006', '2026-07-31 08:00:00', '2026-07-31 12:00:00', 50000, 1200000, 'Delivered', NULL, NULL),
+    (7, 7, 6, '17 Đặng Văn Bi, Thủ Đức, TP.HCM', '45 Nguyễn Trãi, Q.5, TP.HCM', 'Vũ Thị Quỳnh', '0970000007', '2026-08-06 09:00:00', '2026-08-06 13:00:00', 25000, 1500000, 'Delivered', NULL, NULL),
+    (8, 8, 5, '12 Nguyễn Đình Chiểu, Q.3, TP.HCM', '88 Lý Thường Kiệt, Q.10, TP.HCM', 'Trịnh Văn Sơn', '0970000008', '2026-08-12 10:00:00', '2026-08-12 14:00:00', 30000, 1800000, 'Delivered', NULL, NULL),
+    (9, 9, 6, '45 Nguyễn Trãi, Q.5, TP.HCM', '8 Phan Xích Long, Phú Nhuận, TP.HCM', 'Nguyễn Thu Trang', '0970000009', '2026-08-18 08:00:00', '2026-08-18 12:00:00', 35000, 300000, 'Delivered', NULL, NULL),
+    (10, 10, 5, '25 Huỳnh Tấn Phát, Q.7, TP.HCM', '12 Nguyễn Đình Chiểu, Q.3, TP.HCM', 'Lê Minh Tuấn', '0970000010', '2026-08-24 09:00:00', '2026-08-24 13:00:00', 40000, 0, 'Delivered', NULL, NULL),
+    (11, 11, 6, '88 Lý Thường Kiệt, Q.10, TP.HCM', '25 Huỳnh Tấn Phát, Q.7, TP.HCM', 'Trần Hải Uyên', '0970000011', '2026-08-30 10:00:00', '2026-08-30 14:00:00', 45000, 600000, 'Delivered', NULL, NULL),
+    (12, 12, 5, '66 Điện Biên Phủ, Bình Thạnh, TP.HCM', '8 Phan Xích Long, Phú Nhuận, TP.HCM', 'Kiều Văn Vinh', '0970000012', '2026-09-05 08:00:00', '2026-09-05 12:00:00', 50000, 750000, 'Delivered', NULL, NULL),
+    (13, 13, 6, '8 Phan Xích Long, Phú Nhuận, TP.HCM', '12 Nguyễn Đình Chiểu, Q.3, TP.HCM', 'Lâm Thị Yến', '0970000013', '2026-09-11 09:00:00', '2026-09-11 13:00:00', 25000, 900000, 'Delivered', NULL, NULL),
+    (14, 14, 5, '17 Đặng Văn Bi, Thủ Đức, TP.HCM', '25 Huỳnh Tấn Phát, Q.7, TP.HCM', 'Nguyễn Văn An', '0970000014', '2026-09-17 10:00:00', '2026-09-17 14:00:00', 30000, 1200000, 'Delivered', NULL, NULL),
+    (15, 15, 6, '12 Nguyễn Đình Chiểu, Q.3, TP.HCM', '66 Điện Biên Phủ, Bình Thạnh, TP.HCM', 'Trần Thị Bình', '0970000015', '2026-09-23 08:00:00', '2026-09-23 12:00:00', 35000, 0, 'Delivered', NULL, NULL),
+    (16, 16, 5, '45 Nguyễn Trãi, Q.5, TP.HCM', '17 Đặng Văn Bi, Thủ Đức, TP.HCM', 'Lê Hoàng Cường', '0970000016', '2026-09-29 09:00:00', '2026-09-29 13:00:00', 40000, 1800000, 'Delivered', NULL, NULL),
+    (17, 17, 6, '25 Huỳnh Tấn Phát, Q.7, TP.HCM', '45 Nguyễn Trãi, Q.5, TP.HCM', 'Phạm Thu Dung', '0970000017', '2026-10-05 10:00:00', '2026-10-05 14:00:00', 45000, 300000, 'Delivered', NULL, NULL),
+    (18, 18, 5, '88 Lý Thường Kiệt, Q.10, TP.HCM', '66 Điện Biên Phủ, Bình Thạnh, TP.HCM', 'Hoàng Minh Đức', '0970000018', '2026-10-11 08:00:00', '2026-10-11 12:00:00', 50000, 450000, 'Delivered', NULL, NULL),
+    (19, 19, 6, '66 Điện Biên Phủ, Bình Thạnh, TP.HCM', '17 Đặng Văn Bi, Thủ Đức, TP.HCM', 'Võ Ngọc Hà', '0970000019', '2026-10-17 09:00:00', '2026-10-17 13:00:00', 25000, 600000, 'Delivered', NULL, NULL),
+    (20, 20, 5, '8 Phan Xích Long, Phú Nhuận, TP.HCM', '45 Nguyễn Trãi, Q.5, TP.HCM', 'Đặng Quốc Huy', '0970000020', '2026-10-23 10:00:00', '2026-10-23 14:00:00', 30000, 0, 'Delivered', NULL, NULL),
+    (21, 1, 6, '12 Nguyễn Đình Chiểu, Q.3, TP.HCM', '66 Điện Biên Phủ, Bình Thạnh, TP.HCM', 'Bùi Thanh Lan', '0970000021', '2026-10-27 08:00:00', NULL, 35000, 900000, 'Cancelled', 'Customer requested cancellation', '2026-10-27 10:00:00'),
+    (22, 2, 5, '45 Nguyễn Trãi, Q.5, TP.HCM', '17 Đặng Văn Bi, Thủ Đức, TP.HCM', 'Phan Minh Long', '0970000022', '2026-10-28 08:00:00', NULL, 40000, 1200000, 'Cancelled', 'Receiver refused delivery', '2026-10-28 10:00:00'),
+    (23, 3, 6, '25 Huỳnh Tấn Phát, Q.7, TP.HCM', '45 Nguyễn Trãi, Q.5, TP.HCM', 'Đỗ Thị Mai', '0970000023', '2026-10-29 08:00:00', NULL, 45000, 1500000, 'Cancelled', 'Incorrect address', '2026-10-29 10:00:00'),
+    (24, 4, 5, '88 Lý Thường Kiệt, Q.10, TP.HCM', '66 Điện Biên Phủ, Bình Thạnh, TP.HCM', 'Ngô Văn Nam', '0970000024', '2026-10-30 08:00:00', NULL, 50000, 1800000, 'Cancelled', 'Duplicate order', '2026-10-30 10:00:00'),
+    (25, 5, 6, '66 Điện Biên Phủ, Bình Thạnh, TP.HCM', '17 Đặng Văn Bi, Thủ Đức, TP.HCM', 'Hồ Ngọc Oanh', '0970000025', '2026-10-31 08:00:00', NULL, 25000, 300000, 'Cancelled', 'Customer unavailable', '2026-10-31 10:00:00'),
+    (26, 6, 5, '8 Phan Xích Long, Phú Nhuận, TP.HCM', '45 Nguyễn Trãi, Q.5, TP.HCM', 'Dương Minh Phúc', '0970000026', '2026-11-19 08:00:00', NULL, 30000, 450000, 'In Transit', NULL, NULL),
+    (27, 7, 6, '17 Đặng Văn Bi, Thủ Đức, TP.HCM', '88 Lý Thường Kiệt, Q.10, TP.HCM', 'Vũ Thị Quỳnh', '0970000027', '2026-11-19 11:00:00', NULL, 35000, 600000, 'In Transit', NULL, NULL),
+    (28, 8, 5, '12 Nguyễn Đình Chiểu, Q.3, TP.HCM', '8 Phan Xích Long, Phú Nhuận, TP.HCM', 'Trịnh Văn Sơn', '0970000028', '2026-11-20 08:00:00', NULL, 40000, 750000, 'In Transit', NULL, NULL),
+    (29, 9, 6, '45 Nguyễn Trãi, Q.5, TP.HCM', '12 Nguyễn Đình Chiểu, Q.3, TP.HCM', 'Nguyễn Thu Trang', '0970000029', '2026-11-20 11:00:00', NULL, 45000, 900000, 'In Transit', NULL, NULL),
+    (30, 10, 5, '25 Huỳnh Tấn Phát, Q.7, TP.HCM', '88 Lý Thường Kiệt, Q.10, TP.HCM', 'Lê Minh Tuấn', '0970000030', '2026-11-21 08:00:00', NULL, 50000, 1200000, 'In Transit', NULL, NULL),
+    (31, 11, 6, '88 Lý Thường Kiệt, Q.10, TP.HCM', '8 Phan Xích Long, Phú Nhuận, TP.HCM', 'Trần Hải Uyên', '0970000031', '2026-11-21 11:00:00', NULL, 25000, 0, 'In Transit', NULL, NULL),
+    (32, 12, 5, '66 Điện Biên Phủ, Bình Thạnh, TP.HCM', '12 Nguyễn Đình Chiểu, Q.3, TP.HCM', 'Kiều Văn Vinh', '0970000032', '2026-11-22 08:00:00', NULL, 30000, 0, 'In Transit', NULL, NULL),
+    (33, 13, 6, '8 Phan Xích Long, Phú Nhuận, TP.HCM', '25 Huỳnh Tấn Phát, Q.7, TP.HCM', 'Lâm Thị Yến', '0970000033', '2026-11-22 11:00:00', NULL, 35000, 0, 'In Transit', NULL, NULL),
+    (34, 14, 5, '17 Đặng Văn Bi, Thủ Đức, TP.HCM', '66 Điện Biên Phủ, Bình Thạnh, TP.HCM', 'Nguyễn Văn An', '0970000034', '2026-11-23 08:00:00', NULL, 40000, 450000, 'In Transit', NULL, NULL),
+    (35, 15, 6, '12 Nguyễn Đình Chiểu, Q.3, TP.HCM', '17 Đặng Văn Bi, Thủ Đức, TP.HCM', 'Trần Thị Bình', '0970000035', '2026-11-23 11:00:00', NULL, 45000, 0, 'In Transit', NULL, NULL),
+    (36, 16, 5, '45 Nguyễn Trãi, Q.5, TP.HCM', '25 Huỳnh Tấn Phát, Q.7, TP.HCM', 'Lê Hoàng Cường', '0970000036', '2026-11-25 08:00:00', NULL, 50000, 750000, 'Pending', NULL, NULL),
+    (37, 17, 6, '25 Huỳnh Tấn Phát, Q.7, TP.HCM', '66 Điện Biên Phủ, Bình Thạnh, TP.HCM', 'Phạm Thu Dung', '0970000037', '2026-11-25 09:00:00', NULL, 25000, 900000, 'Pending', NULL, NULL),
+    (38, 18, 5, '88 Lý Thường Kiệt, Q.10, TP.HCM', '17 Đặng Văn Bi, Thủ Đức, TP.HCM', 'Hoàng Minh Đức', '0970000038', '2026-11-25 10:00:00', NULL, 30000, 1200000, 'Pending', NULL, NULL),
+    (39, 19, 6, '66 Điện Biên Phủ, Bình Thạnh, TP.HCM', '45 Nguyễn Trãi, Q.5, TP.HCM', 'Võ Ngọc Hà', '0970000039', '2026-11-26 08:00:00', NULL, 35000, 1500000, 'Pending', NULL, NULL),
+    (40, 20, 5, '8 Phan Xích Long, Phú Nhuận, TP.HCM', '88 Lý Thường Kiệt, Q.10, TP.HCM', 'Đặng Quốc Huy', '0970000040', '2026-11-26 09:00:00', NULL, 40000, 0, 'Pending', NULL, NULL),
+    (41, 1, 6, '12 Nguyễn Đình Chiểu, Q.3, TP.HCM', '17 Đặng Văn Bi, Thủ Đức, TP.HCM', 'Bùi Thanh Lan', '0970000041', '2026-11-26 10:00:00', NULL, 45000, 300000, 'Pending', NULL, NULL),
+    (42, 2, 5, '12 Lê Lợi, Q.1, TP.HCM', '50 Nguyễn Huệ, Q.1, TP.HCM', 'Phan Minh Long', '0970000042', '2026-11-27 08:00:00', NULL, 50000, 450000, 'Pending', NULL, NULL),
+    (43, 3, 6, '12 Lê Lợi, Q.1, TP.HCM', '66 Điện Biên Phủ, Bình Thạnh, TP.HCM', 'Đỗ Thị Mai', '0970000043', '2026-11-27 09:00:00', NULL, 25000, 600000, 'Pending', NULL, NULL),
+    (44, 4, 5, '12 Lê Lợi, Q.1, TP.HCM', '17 Đặng Văn Bi, Thủ Đức, TP.HCM', 'Ngô Văn Nam', '0970000044', '2026-11-27 10:00:00', NULL, 30000, 750000, 'Pending', NULL, NULL),
+    (45, 5, 6, '12 Lê Lợi, Q.1, TP.HCM', '45 Nguyễn Trãi, Q.5, TP.HCM', 'Hồ Ngọc Oanh', '0970000045', '2026-11-28 08:00:00', NULL, 35000, 0, 'Pending', NULL, NULL);
 
--- ---------- QUICK CHECKS ----------
--- SELECT 'customer', COUNT(*) FROM customer UNION ALL SELECT 'driver', COUNT(*) FROM driver
--- UNION ALL SELECT 'route', COUNT(*) FROM route UNION ALL SELECT 'staff', COUNT(*) FROM staff
--- UNION ALL SELECT 'orders', COUNT(*) FROM orders UNION ALL SELECT 'order_route', COUNT(*) FROM order_route;
--- SELECT order_status, COUNT(*) FROM orders GROUP BY order_status;
---Sample Data
+-- 6. ORDER_ROUTE: continuous route legs (86 records)
+INSERT INTO order_route (
+    order_id, route_id, route_sequence
+) VALUES
+    (1, 1, 1),
+    (1, 10, 2),
+    (2, 2, 1),
+    (2, 12, 2),
+    (3, 3, 1),
+    (3, 14, 2),
+    (4, 4, 1),
+    (4, 9, 2),
+    (5, 5, 1),
+    (5, 11, 2),
+    (6, 6, 1),
+    (6, 14, 2),
+    (7, 7, 1),
+    (7, 9, 2),
+    (8, 1, 1),
+    (8, 11, 2),
+    (9, 2, 1),
+    (9, 13, 2),
+    (10, 3, 1),
+    (10, 8, 2),
+    (11, 4, 1),
+    (11, 10, 2),
+    (12, 5, 1),
+    (12, 13, 2),
+    (13, 6, 1),
+    (13, 8, 2),
+    (14, 7, 1),
+    (14, 10, 2),
+    (15, 1, 1),
+    (15, 12, 2),
+    (16, 2, 1),
+    (16, 14, 2),
+    (17, 3, 1),
+    (17, 9, 2),
+    (18, 4, 1),
+    (18, 12, 2),
+    (19, 5, 1),
+    (19, 14, 2),
+    (20, 6, 1),
+    (20, 9, 2),
+    (21, 1, 1),
+    (21, 12, 2),
+    (22, 2, 1),
+    (22, 14, 2),
+    (23, 3, 1),
+    (23, 9, 2),
+    (24, 4, 1),
+    (24, 12, 2),
+    (25, 5, 1),
+    (25, 14, 2),
+    (26, 6, 1),
+    (26, 9, 2),
+    (27, 7, 1),
+    (27, 11, 2),
+    (28, 1, 1),
+    (28, 13, 2),
+    (29, 2, 1),
+    (29, 8, 2),
+    (30, 3, 1),
+    (30, 11, 2),
+    (31, 4, 1),
+    (31, 13, 2),
+    (32, 5, 1),
+    (32, 8, 2),
+    (33, 6, 1),
+    (33, 10, 2),
+    (34, 7, 1),
+    (34, 12, 2),
+    (35, 1, 1),
+    (35, 14, 2),
+    (36, 2, 1),
+    (36, 10, 2),
+    (37, 3, 1),
+    (37, 12, 2),
+    (38, 4, 1),
+    (38, 14, 2),
+    (39, 5, 1),
+    (39, 9, 2),
+    (40, 6, 1),
+    (40, 11, 2),
+    (41, 1, 1),
+    (41, 14, 2),
+    (42, 15, 1),
+    (43, 12, 1),
+    (44, 14, 1),
+    (45, 9, 1);
+
+-- 7. ASSIGNMENT: includes failed historical attempts and active assignments (40 records)
+INSERT INTO assignment (
+    assignment_id, order_id, driver_id, staff_id, assigned_date, delivery_start_time, delivery_end_time, status, failure_reason
+) VALUES
+    (1, 1, 7, 3, '2026-07-01 09:10:00', '2026-07-01 09:20:00', '2026-07-01 09:50:00', 'Failed', 'Receiver unavailable'),
+    (2, 1, 1, 3, '2026-07-01 10:00:00', '2026-07-01 10:10:00', '2026-07-01 13:00:00', 'Completed', NULL),
+    (3, 2, 8, 4, '2026-07-07 10:10:00', '2026-07-07 10:20:00', '2026-07-07 10:50:00', 'Failed', 'Receiver unreachable'),
+    (4, 2, 2, 4, '2026-07-07 11:00:00', '2026-07-07 11:10:00', '2026-07-07 14:00:00', 'Completed', NULL),
+    (5, 3, 9, 2, '2026-07-13 08:10:00', '2026-07-13 08:20:00', '2026-07-13 08:50:00', 'Failed', 'Delivery rescheduled'),
+    (6, 3, 3, 2, '2026-07-13 09:00:00', '2026-07-13 09:10:00', '2026-07-13 12:00:00', 'Completed', NULL),
+    (7, 4, 10, 3, '2026-07-19 09:10:00', '2026-07-19 09:20:00', '2026-07-19 09:50:00', 'Failed', 'Receiver unavailable'),
+    (8, 4, 4, 3, '2026-07-19 10:00:00', '2026-07-19 10:10:00', '2026-07-19 13:00:00', 'Completed', NULL),
+    (9, 5, 11, 4, '2026-07-25 10:10:00', '2026-07-25 10:20:00', '2026-07-25 10:50:00', 'Failed', 'Incorrect address corrected'),
+    (10, 5, 5, 4, '2026-07-25 11:00:00', '2026-07-25 11:10:00', '2026-07-25 14:00:00', 'Completed', NULL),
+    (11, 6, 6, 2, '2026-07-31 08:10:00', '2026-07-31 08:20:00', '2026-07-31 12:00:00', 'Completed', NULL),
+    (12, 7, 7, 3, '2026-08-06 09:10:00', '2026-08-06 09:20:00', '2026-08-06 13:00:00', 'Completed', NULL),
+    (13, 8, 8, 4, '2026-08-12 10:10:00', '2026-08-12 10:20:00', '2026-08-12 14:00:00', 'Completed', NULL),
+    (14, 9, 9, 2, '2026-08-18 08:10:00', '2026-08-18 08:20:00', '2026-08-18 12:00:00', 'Completed', NULL),
+    (15, 10, 10, 3, '2026-08-24 09:10:00', '2026-08-24 09:20:00', '2026-08-24 13:00:00', 'Completed', NULL),
+    (16, 11, 11, 4, '2026-08-30 10:10:00', '2026-08-30 10:20:00', '2026-08-30 14:00:00', 'Completed', NULL),
+    (17, 12, 12, 2, '2026-09-05 08:10:00', '2026-09-05 08:20:00', '2026-09-05 12:00:00', 'Completed', NULL),
+    (18, 13, 1, 3, '2026-09-11 09:10:00', '2026-09-11 09:20:00', '2026-09-11 13:00:00', 'Completed', NULL),
+    (19, 14, 2, 4, '2026-09-17 10:10:00', '2026-09-17 10:20:00', '2026-09-17 14:00:00', 'Completed', NULL),
+    (20, 15, 3, 2, '2026-09-23 08:10:00', '2026-09-23 08:20:00', '2026-09-23 12:00:00', 'Completed', NULL),
+    (21, 16, 4, 3, '2026-09-29 09:10:00', '2026-09-29 09:20:00', '2026-09-29 13:00:00', 'Completed', NULL),
+    (22, 17, 5, 4, '2026-10-05 10:10:00', '2026-10-05 10:20:00', '2026-10-05 14:00:00', 'Completed', NULL),
+    (23, 18, 6, 2, '2026-10-11 08:10:00', '2026-10-11 08:20:00', '2026-10-11 12:00:00', 'Completed', NULL),
+    (24, 19, 7, 3, '2026-10-17 09:10:00', '2026-10-17 09:20:00', '2026-10-17 13:00:00', 'Completed', NULL),
+    (25, 20, 8, 4, '2026-10-23 10:10:00', '2026-10-23 10:20:00', '2026-10-23 14:00:00', 'Completed', NULL),
+    (26, 21, 1, 2, '2026-10-27 08:10:00', NULL, NULL, 'Cancelled', NULL),
+    (27, 22, 2, 3, '2026-10-28 08:10:00', '2026-10-28 08:20:00', '2026-10-28 10:00:00', 'Cancelled', NULL),
+    (28, 23, 3, 4, '2026-10-29 08:10:00', NULL, NULL, 'Cancelled', NULL),
+    (29, 24, 4, 2, '2026-10-30 08:10:00', '2026-10-30 08:20:00', '2026-10-30 10:00:00', 'Cancelled', NULL),
+    (30, 25, 5, 3, '2026-10-31 08:10:00', NULL, NULL, 'Cancelled', NULL),
+    (31, 26, 1, 4, '2026-11-19 08:10:00', '2026-11-19 08:20:00', NULL, 'In Progress', NULL),
+    (32, 27, 2, 2, '2026-11-19 11:10:00', '2026-11-19 11:20:00', NULL, 'In Progress', NULL),
+    (33, 28, 3, 3, '2026-11-20 08:10:00', '2026-11-20 08:20:00', NULL, 'In Progress', NULL),
+    (34, 29, 4, 4, '2026-11-20 11:10:00', '2026-11-20 11:20:00', NULL, 'In Progress', NULL),
+    (35, 30, 5, 2, '2026-11-21 08:10:00', '2026-11-21 08:20:00', NULL, 'In Progress', NULL),
+    (36, 31, 6, 3, '2026-11-21 11:10:00', NULL, NULL, 'Assigned', NULL),
+    (37, 32, 7, 4, '2026-11-22 08:10:00', NULL, NULL, 'Assigned', NULL),
+    (38, 33, 8, 2, '2026-11-22 11:10:00', NULL, NULL, 'Assigned', NULL),
+    (39, 34, 9, 3, '2026-11-23 08:10:00', NULL, NULL, 'Assigned', NULL),
+    (40, 35, 10, 4, '2026-11-23 11:10:00', NULL, NULL, 'Assigned', NULL);
+
+-- 8. COD_COLLECTION: full and partial collections (60 records)
+INSERT INTO cod_collection (
+    collection_id, order_id, collection_date, amount_collected, payment_method, remarks
+) VALUES
+    (1, 1, '2026-07-01 12:45:00', 75000, 'Cash', 'Partial installment'),
+    (2, 1, '2026-07-01 12:50:00', 75000, 'Transfer', 'Partial installment'),
+    (3, 1, '2026-07-01 12:55:00', 75000, 'Cash', 'Partial installment'),
+    (4, 1, '2026-07-01 13:00:00', 75000, 'Transfer', 'Final installment'),
+    (5, 2, '2026-07-07 13:45:00', 112500, 'Transfer', 'Partial installment'),
+    (6, 2, '2026-07-07 13:50:00', 112500, 'Cash', 'Partial installment'),
+    (7, 2, '2026-07-07 13:55:00', 112500, 'Transfer', 'Partial installment'),
+    (8, 2, '2026-07-07 14:00:00', 112500, 'Cash', 'Final installment'),
+    (9, 3, '2026-07-13 11:50:00', 180000, 'Cash', 'Partial installment'),
+    (10, 3, '2026-07-13 11:55:00', 180000, 'Transfer', 'Partial installment'),
+    (11, 3, '2026-07-13 12:00:00', 240000, 'Cash', 'Final installment'),
+    (12, 4, '2026-07-19 12:50:00', 225000, 'Transfer', 'Partial installment'),
+    (13, 4, '2026-07-19 12:55:00', 225000, 'Cash', 'Partial installment'),
+    (14, 4, '2026-07-19 13:00:00', 300000, 'Transfer', 'Final installment'),
+    (15, 6, '2026-07-31 11:50:00', 360000, 'Transfer', 'Partial installment'),
+    (16, 6, '2026-07-31 11:55:00', 360000, 'Cash', 'Partial installment'),
+    (17, 6, '2026-07-31 12:00:00', 480000, 'Transfer', 'Final installment'),
+    (18, 7, '2026-08-06 12:50:00', 450000, 'Cash', 'Partial installment'),
+    (19, 7, '2026-08-06 12:55:00', 450000, 'Transfer', 'Partial installment'),
+    (20, 7, '2026-08-06 13:00:00', 600000, 'Cash', 'Final installment'),
+    (21, 8, '2026-08-12 13:50:00', 540000, 'Transfer', 'Partial installment'),
+    (22, 8, '2026-08-12 13:55:00', 540000, 'Cash', 'Partial installment'),
+    (23, 8, '2026-08-12 14:00:00', 720000, 'Transfer', 'Final installment'),
+    (24, 9, '2026-08-18 11:50:00', 90000, 'Cash', 'Partial installment'),
+    (25, 9, '2026-08-18 11:55:00', 90000, 'Transfer', 'Partial installment'),
+    (26, 9, '2026-08-18 12:00:00', 120000, 'Cash', 'Final installment'),
+    (27, 11, '2026-08-30 13:50:00', 180000, 'Cash', 'Partial installment'),
+    (28, 11, '2026-08-30 13:55:00', 180000, 'Transfer', 'Partial installment'),
+    (29, 11, '2026-08-30 14:00:00', 240000, 'Cash', 'Final installment'),
+    (30, 12, '2026-09-05 11:50:00', 225000, 'Transfer', 'Partial installment'),
+    (31, 12, '2026-09-05 11:55:00', 225000, 'Cash', 'Partial installment'),
+    (32, 12, '2026-09-05 12:00:00', 300000, 'Transfer', 'Final installment'),
+    (33, 13, '2026-09-11 12:50:00', 270000, 'Cash', 'Partial installment'),
+    (34, 13, '2026-09-11 12:55:00', 270000, 'Transfer', 'Partial installment'),
+    (35, 13, '2026-09-11 13:00:00', 360000, 'Cash', 'Final installment'),
+    (36, 14, '2026-09-17 13:50:00', 360000, 'Transfer', 'Partial installment'),
+    (37, 14, '2026-09-17 13:55:00', 360000, 'Cash', 'Partial installment'),
+    (38, 14, '2026-09-17 14:00:00', 480000, 'Transfer', 'Final installment'),
+    (39, 16, '2026-09-29 12:50:00', 540000, 'Transfer', 'Partial installment'),
+    (40, 16, '2026-09-29 12:55:00', 540000, 'Cash', 'Partial installment'),
+    (41, 16, '2026-09-29 13:00:00', 720000, 'Transfer', 'Final installment'),
+    (42, 17, '2026-10-05 13:50:00', 90000, 'Cash', 'Partial installment'),
+    (43, 17, '2026-10-05 13:55:00', 90000, 'Transfer', 'Partial installment'),
+    (44, 17, '2026-10-05 14:00:00', 120000, 'Cash', 'Final installment'),
+    (45, 18, '2026-10-11 11:50:00', 135000, 'Transfer', 'Partial installment'),
+    (46, 18, '2026-10-11 11:55:00', 135000, 'Cash', 'Partial installment'),
+    (47, 18, '2026-10-11 12:00:00', 180000, 'Transfer', 'Final installment'),
+    (48, 19, '2026-10-17 12:50:00', 180000, 'Cash', 'Partial installment'),
+    (49, 19, '2026-10-17 12:55:00', 180000, 'Transfer', 'Partial installment'),
+    (50, 19, '2026-10-17 13:00:00', 240000, 'Cash', 'Final installment'),
+    (51, 26, '2026-11-19 08:50:00', 90000, 'Cash', 'Partial COD collection'),
+    (52, 26, '2026-11-19 09:20:00', 90000, 'Transfer', 'Partial COD collection'),
+    (53, 27, '2026-11-19 11:50:00', 120000, 'Cash', 'Partial COD collection'),
+    (54, 27, '2026-11-19 12:20:00', 120000, 'Transfer', 'Partial COD collection'),
+    (55, 28, '2026-11-20 08:50:00', 150000, 'Cash', 'Partial COD collection'),
+    (56, 28, '2026-11-20 09:20:00', 150000, 'Transfer', 'Partial COD collection'),
+    (57, 29, '2026-11-20 11:50:00', 180000, 'Cash', 'Partial COD collection'),
+    (58, 29, '2026-11-20 12:20:00', 180000, 'Transfer', 'Partial COD collection'),
+    (59, 30, '2026-11-21 08:50:00', 240000, 'Cash', 'Partial COD collection'),
+    (60, 30, '2026-11-21 09:20:00', 240000, 'Transfer', 'Partial COD collection');
+
+-- 9. PAYMENT: customer shipping fees and driver COD remittance (51 records)
+INSERT INTO payment (
+    payment_id, order_id, payment_date, amount, payment_type, payment_method, notes
+) VALUES
+    (1, 1, '2026-07-01 13:00:00', 25000, 'Customer', 'Transfer', 'Shipping fee paid in full'),
+    (2, 1, '2026-07-01 13:30:00', 300000, 'Driver', 'Transfer', 'Driver remittance of collected COD'),
+    (3, 2, '2026-07-07 14:00:00', 30000, 'Customer', 'Cash', 'Shipping fee paid in full'),
+    (4, 2, '2026-07-07 14:30:00', 450000, 'Driver', 'Transfer', 'Driver remittance of collected COD'),
+    (5, 3, '2026-07-13 12:00:00', 35000, 'Customer', 'Transfer', 'Shipping fee paid in full'),
+    (6, 3, '2026-07-13 12:30:00', 600000, 'Driver', 'Transfer', 'Driver remittance of collected COD'),
+    (7, 4, '2026-07-19 13:00:00', 40000, 'Customer', 'Cash', 'Shipping fee paid in full'),
+    (8, 4, '2026-07-19 13:30:00', 750000, 'Driver', 'Transfer', 'Driver remittance of collected COD'),
+    (9, 5, '2026-07-25 14:00:00', 45000, 'Customer', 'Transfer', 'Shipping fee paid in full'),
+    (10, 6, '2026-07-31 12:00:00', 50000, 'Customer', 'Cash', 'Shipping fee paid in full'),
+    (11, 6, '2026-07-31 12:30:00', 1200000, 'Driver', 'Transfer', 'Driver remittance of collected COD'),
+    (12, 7, '2026-08-06 13:00:00', 25000, 'Customer', 'Transfer', 'Shipping fee paid in full'),
+    (13, 7, '2026-08-06 13:30:00', 1500000, 'Driver', 'Transfer', 'Driver remittance of collected COD'),
+    (14, 8, '2026-08-12 14:00:00', 30000, 'Customer', 'Cash', 'Shipping fee paid in full'),
+    (15, 8, '2026-08-12 14:30:00', 1800000, 'Driver', 'Transfer', 'Driver remittance of collected COD'),
+    (16, 9, '2026-08-18 12:00:00', 35000, 'Customer', 'Transfer', 'Shipping fee paid in full'),
+    (17, 9, '2026-08-18 12:30:00', 300000, 'Driver', 'Transfer', 'Driver remittance of collected COD'),
+    (18, 10, '2026-08-24 13:00:00', 40000, 'Customer', 'Cash', 'Shipping fee paid in full'),
+    (19, 11, '2026-08-30 14:00:00', 45000, 'Customer', 'Transfer', 'Shipping fee paid in full'),
+    (20, 11, '2026-08-30 14:30:00', 600000, 'Driver', 'Transfer', 'Driver remittance of collected COD'),
+    (21, 12, '2026-09-05 12:00:00', 50000, 'Customer', 'Cash', 'Shipping fee paid in full'),
+    (22, 12, '2026-09-05 12:30:00', 750000, 'Driver', 'Transfer', 'Driver remittance of collected COD'),
+    (23, 13, '2026-09-11 13:00:00', 25000, 'Customer', 'Transfer', 'Shipping fee paid in full'),
+    (24, 13, '2026-09-11 13:30:00', 900000, 'Driver', 'Transfer', 'Driver remittance of collected COD'),
+    (25, 14, '2026-09-17 14:00:00', 30000, 'Customer', 'Cash', 'Shipping fee paid in full'),
+    (26, 14, '2026-09-17 14:30:00', 1200000, 'Driver', 'Transfer', 'Driver remittance of collected COD'),
+    (27, 15, '2026-09-23 12:00:00', 35000, 'Customer', 'Transfer', 'Shipping fee paid in full'),
+    (28, 16, '2026-09-29 13:00:00', 40000, 'Customer', 'Cash', 'Shipping fee paid in full'),
+    (29, 16, '2026-09-29 13:30:00', 1800000, 'Driver', 'Transfer', 'Driver remittance of collected COD'),
+    (30, 17, '2026-10-05 14:00:00', 45000, 'Customer', 'Transfer', 'Shipping fee paid in full'),
+    (31, 17, '2026-10-05 14:30:00', 300000, 'Driver', 'Transfer', 'Driver remittance of collected COD'),
+    (32, 18, '2026-10-11 12:00:00', 50000, 'Customer', 'Cash', 'Shipping fee paid in full'),
+    (33, 18, '2026-10-11 12:30:00', 450000, 'Driver', 'Transfer', 'Driver remittance of collected COD'),
+    (34, 19, '2026-10-17 13:00:00', 25000, 'Customer', 'Transfer', 'Shipping fee paid in full'),
+    (35, 19, '2026-10-17 13:30:00', 600000, 'Driver', 'Transfer', 'Driver remittance of collected COD'),
+    (36, 20, '2026-10-23 14:00:00', 30000, 'Customer', 'Cash', 'Shipping fee paid in full'),
+    (37, 26, '2026-11-19 08:10:00', 30000, 'Customer', 'Transfer', 'Shipping fee paid in full'),
+    (38, 27, '2026-11-19 11:10:00', 17500, 'Customer', 'Transfer', 'Partial shipping fee'),
+    (39, 28, '2026-11-20 08:10:00', 40000, 'Customer', 'Transfer', 'Shipping fee paid in full'),
+    (40, 29, '2026-11-20 11:10:00', 22500, 'Customer', 'Transfer', 'Partial shipping fee'),
+    (41, 30, '2026-11-21 08:10:00', 50000, 'Customer', 'Transfer', 'Shipping fee paid in full'),
+    (42, 31, '2026-11-21 11:10:00', 12500, 'Customer', 'Transfer', 'Partial shipping fee'),
+    (43, 32, '2026-11-22 08:10:00', 30000, 'Customer', 'Transfer', 'Shipping fee paid in full'),
+    (44, 33, '2026-11-22 11:10:00', 17500, 'Customer', 'Transfer', 'Partial shipping fee'),
+    (45, 34, '2026-11-23 08:10:00', 40000, 'Customer', 'Transfer', 'Shipping fee paid in full'),
+    (46, 35, '2026-11-23 11:10:00', 22500, 'Customer', 'Transfer', 'Partial shipping fee'),
+    (47, 36, '2026-11-25 08:05:00', 50000, 'Customer', 'Transfer', 'Prepaid shipping fee'),
+    (48, 37, '2026-11-25 09:05:00', 12500, 'Customer', 'Transfer', 'Partial prepaid shipping fee'),
+    (49, 38, '2026-11-25 10:05:00', 30000, 'Customer', 'Transfer', 'Prepaid shipping fee'),
+    (50, 39, '2026-11-26 08:05:00', 17500, 'Customer', 'Transfer', 'Partial prepaid shipping fee'),
+    (51, 40, '2026-11-26 09:05:00', 40000, 'Customer', 'Transfer', 'Prepaid shipping fee');
+
+COMMIT;
+
+-- =============================================================
+-- VERIFICATION QUERIES
+-- =============================================================
+-- A. Row counts
+SELECT 'customer' AS table_name, COUNT(*) AS total_records FROM customer
+UNION ALL SELECT 'staff', COUNT(*) FROM staff
+UNION ALL SELECT 'driver', COUNT(*) FROM driver
+UNION ALL SELECT 'route', COUNT(*) FROM route
+UNION ALL SELECT 'orders', COUNT(*) FROM orders
+UNION ALL SELECT 'order_route', COUNT(*) FROM order_route
+UNION ALL SELECT 'assignment', COUNT(*) FROM assignment
+UNION ALL SELECT 'cod_collection', COUNT(*) FROM cod_collection
+UNION ALL SELECT 'payment', COUNT(*) FROM payment;
+
+-- B. Status distributions
+SELECT order_status, COUNT(*) AS total FROM orders GROUP BY order_status;
+SELECT status, COUNT(*) AS total FROM assignment GROUP BY status;
+SELECT driver_status, COUNT(*) AS total FROM driver GROUP BY driver_status;
+
+-- C. COD status distribution: No COD, Not Collected, Partial, Fully Collected.
+SELECT cod_status, COUNT(*) AS total_orders
+FROM (
+    SELECT o.order_id,
+        CASE WHEN o.cod_amount = 0 THEN 'No COD'
+             WHEN COALESCE(c.total_collected, 0) = 0 THEN 'Not Collected'
+             WHEN c.total_collected < o.cod_amount THEN 'Partial'
+             ELSE 'Fully Collected' END AS cod_status
+    FROM orders o
+    LEFT JOIN (SELECT order_id, SUM(amount_collected) AS total_collected
+               FROM cod_collection GROUP BY order_id) c ON c.order_id=o.order_id
+) AS cod_summary
+GROUP BY cod_status;
+
+-- D. Customer payment status (shipping fee only).
+SELECT payment_status, COUNT(*) AS total_orders
+FROM (
+    SELECT o.order_id,
+        CASE WHEN COALESCE(p.total_paid, 0) >= o.shipping_fee THEN 'Paid'
+             WHEN COALESCE(p.total_paid, 0) > 0 THEN 'Partial'
+             ELSE 'Unpaid' END AS payment_status
+    FROM orders o
+    LEFT JOIN (SELECT order_id, SUM(amount) AS total_paid FROM payment
+               WHERE payment_type='Customer' GROUP BY order_id) p ON p.order_id=o.order_id
+    WHERE o.order_status <> 'Cancelled'
+) AS payment_summary
+GROUP BY payment_status;
+
+-- E. Integrity checks: each violation count should equal zero.
+SELECT 'COD exceeds required amount' AS check_name, COUNT(*) AS violations
+FROM orders o JOIN (SELECT order_id, SUM(amount_collected) AS collected
+    FROM cod_collection GROUP BY order_id) c ON c.order_id=o.order_id
+WHERE c.collected > o.cod_amount
+UNION ALL
+SELECT 'Delivered order with insufficient COD', COUNT(*)
+FROM orders o LEFT JOIN (SELECT order_id, SUM(amount_collected) AS collected
+    FROM cod_collection GROUP BY order_id) c ON c.order_id=o.order_id
+WHERE o.order_status='Delivered' AND COALESCE(c.collected,0) < o.cod_amount
+UNION ALL
+SELECT 'Customer shipping fee overpayment', COUNT(*)
+FROM orders o JOIN (SELECT order_id, SUM(amount) AS paid FROM payment
+    WHERE payment_type='Customer' GROUP BY order_id) p ON p.order_id=o.order_id
+WHERE p.paid > o.shipping_fee
+UNION ALL
+SELECT 'Driver with multiple active assignments', COUNT(*)
+FROM (SELECT driver_id FROM assignment WHERE status IN ('Assigned','In Progress')
+    GROUP BY driver_id HAVING COUNT(*) > 1) a
+UNION ALL
+SELECT 'Driver status inconsistent with active assignment', COUNT(*)
+FROM driver d LEFT JOIN (SELECT DISTINCT driver_id FROM assignment
+    WHERE status IN ('Assigned','In Progress')) a ON a.driver_id=d.driver_id
+WHERE (a.driver_id IS NOT NULL AND d.driver_status <> 'Busy')
+   OR (a.driver_id IS NULL AND d.driver_status = 'Busy')
+UNION ALL
+SELECT 'Delivered order without exactly one completed assignment', COUNT(*)
+FROM orders o LEFT JOIN (SELECT order_id, COUNT(*) AS n FROM assignment
+    WHERE status='Completed' GROUP BY order_id) a ON a.order_id=o.order_id
+WHERE o.order_status='Delivered' AND COALESCE(a.n,0) <> 1
+UNION ALL
+SELECT 'In-transit order without exactly one active assignment', COUNT(*)
+FROM orders o LEFT JOIN (SELECT order_id, COUNT(*) AS n FROM assignment
+    WHERE status IN ('Assigned','In Progress') GROUP BY order_id) a ON a.order_id=o.order_id
+WHERE o.order_status='In Transit' AND COALESCE(a.n,0) <> 1
+UNION ALL
+SELECT 'Pending order with any assignment', COUNT(*)
+FROM orders o WHERE o.order_status='Pending' AND EXISTS
+    (SELECT 1 FROM assignment a WHERE a.order_id=o.order_id)
+UNION ALL
+SELECT 'Cancelled order with COD or payment', COUNT(*)
+FROM orders o WHERE o.order_status='Cancelled' AND (
+    EXISTS (SELECT 1 FROM cod_collection c WHERE c.order_id=o.order_id)
+    OR EXISTS (SELECT 1 FROM payment p WHERE p.order_id=o.order_id));
