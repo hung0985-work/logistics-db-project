@@ -139,4 +139,4 @@ GROUP BY d.driver_id, d.full_name, d.region, d.driver_status;
 -- SELECT * FROM v_order_summary ORDER BY order_id;
 -- SELECT * FROM v_monthly_shipping_revenue ORDER BY year, month;
 -- SELECT * FROM v_driver_performance ORDER BY successful_deliveries DESC;
---views
+-- views
