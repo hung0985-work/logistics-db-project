@@ -1,8 +1,21 @@
+-- ============================================================
+-- 05_triggers.sql
+-- Delivery & Logistics Management System
+-- MySQL 8.0.46
+-- ============================================================
+
 USE delivery_logistics;
 
 DROP TRIGGER IF EXISTS trg_cod_after_insert;
+DROP TRIGGER IF EXISTS trg_cod_before_insert;
+DROP TRIGGER IF EXISTS trg_payment_before_insert;
 
 DELIMITER $$
+
+
+-- ============================================================
+-- TRIGGER 1: Automatically update order status after COD
+-- ============================================================
 
 CREATE TRIGGER trg_cod_after_insert
 AFTER INSERT ON cod_collection
@@ -47,20 +60,10 @@ BEGIN
 
 END$$
 
-DELIMITER ;
 
-
-USE delivery_logistics;
-
-DROP TRIGGER IF EXISTS trg_cod_before_insert;
-
-DELIMITER $$
-
-USE delivery_logistics;
-
-DROP TRIGGER IF EXISTS trg_cod_before_insert;
-
-DELIMITER $$
+-- ============================================================
+-- TRIGGER 2: Validate COD collection before insertion
+-- ============================================================
 
 CREATE TRIGGER trg_cod_before_insert
 BEFORE INSERT ON cod_collection
@@ -131,19 +134,10 @@ BEGIN
 
 END$$
 
-DELIMITER ;
 
-USE delivery_logistics;
-
-DROP TRIGGER IF EXISTS trg_payment_before_insert;
-
-DELIMITER $$
-
-USE delivery_logistics;
-
-DROP TRIGGER IF EXISTS trg_payment_before_insert;
-
-DELIMITER $$
+-- ============================================================
+-- TRIGGER 3: Validate payment before insertion
+-- ============================================================
 
 CREATE TRIGGER trg_payment_before_insert
 BEFORE INSERT ON payment
@@ -216,4 +210,9 @@ BEGIN
 
 END$$
 
+
 DELIMITER ;
+
+-- ============================================================
+-- END OF TRIGGER SCRIPT
+-- ============================================================
