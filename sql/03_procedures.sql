@@ -1,3 +1,10 @@
+
+-- ============================================================
+-- 03_procedures.sql
+-- Delivery & Logistics Management System
+-- MySQL 8.0.46
+-- ============================================================
+
 USE delivery_logistics;
 
 DROP PROCEDURE IF EXISTS sp_assign_driver;
@@ -6,6 +13,11 @@ DROP PROCEDURE IF EXISTS sp_complete_delivery;
 DROP PROCEDURE IF EXISTS sp_cancel_order;
 
 DELIMITER $$
+
+
+-- ============================================================
+-- SP01: Assign a driver to an order
+-- ============================================================
 
 CREATE PROCEDURE sp_assign_driver(
     IN p_order_id INT,
@@ -53,7 +65,20 @@ BEGIN
             'Assignment precedes order creation';
     END IF;
 
-    -- 2. Check driver availability
+    -- 2. Additional business validation:
+    -- Prevent reassignment after successful delivery
+    IF EXISTS (
+        SELECT 1
+        FROM assignment
+        WHERE order_id = p_order_id
+          AND status = 'Completed'
+    ) THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT =
+            'Order has already been successfully delivered';
+    END IF;
+
+    -- 3. Check driver availability
     SELECT driver_status
     INTO v_driver_status
     FROM driver
@@ -67,16 +92,17 @@ BEGIN
         SET MESSAGE_TEXT = 'Driver is not available';
     END IF;
 
-    -- 3. Check staff existence
+    -- 4. Check staff existence
     IF NOT EXISTS (
-        SELECT 1 FROM staff
+        SELECT 1
+        FROM staff
         WHERE staff_id = p_staff_id
     ) THEN
         SIGNAL SQLSTATE '45000'
         SET MESSAGE_TEXT = 'Staff does not exist';
     END IF;
 
-    -- 4. Check active order assignment
+    -- 5. Check active order assignment
     SELECT assignment_id INTO v_active_id
     FROM assignment
     WHERE order_id = p_order_id
@@ -89,7 +115,7 @@ BEGIN
             'Order already has an active assignment';
     END IF;
 
-    -- 5. Check active driver assignment
+    -- 6. Check active driver assignment
     SELECT assignment_id INTO v_active_id
     FROM assignment
     WHERE driver_id = p_driver_id
@@ -102,7 +128,7 @@ BEGIN
             'Driver already has an active assignment';
     END IF;
 
-    -- 6. Create assignment
+    -- 7. Create assignment
     INSERT INTO assignment (
         order_id,
         driver_id,
@@ -118,12 +144,12 @@ BEGIN
         'Assigned'
     );
 
-    -- 7. Update driver status
+    -- 8. Update driver status
     UPDATE driver
     SET driver_status = 'Busy'
     WHERE driver_id = p_driver_id;
 
-    -- 8. Update order status
+    -- 9. Update order status
     UPDATE orders
     SET order_status = 'In Transit'
     WHERE order_id = p_order_id;
@@ -132,9 +158,10 @@ BEGIN
 
 END$$
 
-DELIMITER ;
 
-DELIMITER $$
+-- ============================================================
+-- SP02: Generate monthly COD report
+-- ============================================================
 
 CREATE PROCEDURE sp_monthly_cod_report(
     IN p_year INT,
@@ -209,9 +236,11 @@ BEGIN
 
 END$$
 
-DELIMITER ;
 
-DELIMITER $$
+-- ============================================================
+-- SP03: Complete or fail a delivery assignment
+-- ============================================================
+
 CREATE PROCEDURE sp_complete_delivery(
     IN p_assignment_id INT,
     IN p_delivery_result VARCHAR(20),
@@ -362,9 +391,10 @@ BEGIN
 
 END$$
 
-DELIMITER ;
 
-DELIMITER $$
+-- ============================================================
+-- SP04: Cancel an order
+-- ============================================================
 
 CREATE PROCEDURE sp_cancel_order(
     IN p_order_id INT,
@@ -418,7 +448,37 @@ BEGIN
             'Cancellation precedes order creation';
     END IF;
 
-    -- 4. Find active assignment
+    -- 4. Additional business validation:
+    -- Prevent cancellation after successful delivery
+    IF EXISTS (
+        SELECT 1
+        FROM assignment
+        WHERE order_id = p_order_id
+          AND status = 'Completed'
+    ) THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT =
+            'Cannot cancel a successfully delivered order';
+    END IF;
+
+    -- 5. Additional business validation:
+    -- Prevent cancellation after financial transactions
+    -- Refund processing is outside the current system scope.
+    IF EXISTS (
+        SELECT 1
+        FROM cod_collection
+        WHERE order_id = p_order_id
+    ) OR EXISTS (
+        SELECT 1
+        FROM payment
+        WHERE order_id = p_order_id
+    ) THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT =
+            'Cannot cancel an order with existing financial transactions';
+    END IF;
+
+    -- 6. Find active assignment
     SELECT
         COUNT(*),
         MAX(assignment_id),
@@ -437,7 +497,7 @@ BEGIN
             'Order has multiple active assignments; resolve first';
     END IF;
 
-    -- 5. Cancel active assignment if present
+    -- 7. Cancel active assignment if present
     IF v_count = 1 THEN
 
         SELECT driver_status INTO v_driver_status
@@ -455,7 +515,7 @@ BEGIN
                 END
         WHERE assignment_id = v_assignment_id;
 
-        -- 6. Release driver
+        -- 8. Release driver
         UPDATE driver
         SET driver_status = 'Available'
         WHERE driver_id = v_driver_id
@@ -469,7 +529,7 @@ BEGIN
 
     END IF;
 
-    -- 7. Cancel order
+    -- 9. Cancel order
     UPDATE orders
     SET order_status = 'Cancelled',
         cancel_reason = p_cancel_reason,
@@ -480,4 +540,9 @@ BEGIN
 
 END$$
 
+
 DELIMITER ;
+
+-- ============================================================
+-- END OF PROCEDURE SCRIPT
+-- ============================================================
