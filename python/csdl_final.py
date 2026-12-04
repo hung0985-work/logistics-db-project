@@ -29,7 +29,7 @@ This notebook connects Python to a real MySQL database, retrieves management inf
 Select `cloud` for a standard hosted Google Colab session (recommended for grading). Select `local` when using a local Jupyter kernel or Colab local runtime on a machine with the project database already installed. Run the cells in order. For local runtime instructions see [Google Colab documentation](https://research.google.com/colaboratory/local-runtimes.html).
 """
 
-MODE = "cloud" # @param ["cloud", "local"]
+MODE = "local" # @param ["cloud", "local"]
 REPO = "hung0985-work/logistics-db-project"
 REF = "main"
 LOCAL_HOST = "127.0.0.1"
