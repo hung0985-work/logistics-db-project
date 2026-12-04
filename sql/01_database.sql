@@ -144,17 +144,17 @@ SHOW TABLES;
 -- =============================================================
 -- 02_sample_data.sql | Delivery & Logistics Management System
 -- MySQL 8.0.46 | Deterministic synthetic historical data
--- Run AFTER 01_schema.sql and BEFORE 05_triggers.sql on a fresh DB.
+-- Run AFTER 01_schema.sql and BEFORE 04_triggers.sql on a fresh DB.
 -- WARNING: This seed replaces ALL data in the nine project tables.
 -- On an existing DB with triggers installed, run the optional reset
--- instructions below, then reinstall triggers using 05_triggers.sql.
+-- instructions below, then reinstall triggers using 04_triggers.sql.
 -- Payment convention: Customer = shipping fee; Driver = COD remittance.
 -- =============================================================
 USE delivery_logistics;
 SET NAMES utf8mb4;
 
 -- OPTIONAL: if triggers are already installed, execute these three
--- statements separately before running this file, then run 05_triggers.sql:
+-- statements separately before running this file, then run 04_triggers.sql:
 -- DROP TRIGGER IF EXISTS trg_cod_after_insert;
 -- DROP TRIGGER IF EXISTS trg_cod_before_insert;
 -- DROP TRIGGER IF EXISTS trg_payment_before_insert;
