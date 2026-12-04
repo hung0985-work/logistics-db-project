@@ -1,5 +1,5 @@
 -- =============================================================
--- 03_views.sql  |  Delivery & Logistics Management System
+-- 02_views.sql  |  Delivery & Logistics Management System
 -- Views: v_order_summary, v_monthly_shipping_revenue, v_driver_performance
 -- Run after 01_schema.sql and 02_sample_data.sql
 -- Note: one-to-many tables (cod_collection, assignment, order_route) are
