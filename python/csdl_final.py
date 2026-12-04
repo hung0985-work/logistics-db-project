@@ -201,12 +201,11 @@ if MODE == "cloud":
     sql_dir.mkdir(exist_ok=True)
 
     scripts = [
-        "01_schema.sql",
-        "02_sample_data.sql",
-        "03_views.sql",
-        "04_procedures.sql",
-        "05_triggers.sql"
-    ]
+    "01_database.sql",
+    "02_views.sql",
+    "03_procedures.sql",
+    "04_triggers.sql"
+    ]        
 
     db_name = (
         "delivery_logistics_demo_"
