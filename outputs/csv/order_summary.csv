@@ -1,0 +1,46 @@
+﻿order_id,order_date,customer_name,business_name,created_by_staff,driver_name,assignment_status,order_status,route_path,total_distance_km,shipping_fee,cod_amount,total_collected,cod_remaining,cod_status,delivery_date
+1,2026-07-01 09:00:00,Nguyễn Văn An,Shop An,Vũ Thu Hương,Nguyễn Văn Hải,Completed,Delivered,Q.3 -> Q.1 -> Q.1 -> Q.7,12.70,25000.00,300000.00,300000.00,0.00,Fully Collected,2026-07-01 13:00:00
+2,2026-07-07 10:00:00,Trần Thị Bình,Shop Bình,Đỗ Minh Châu,Trần Văn Khoa,Completed,Delivered,Q.5 -> Q.1 -> Q.1 -> Bình Thạnh,10.90,30000.00,450000.00,450000.00,0.00,Fully Collected,2026-07-07 14:00:00
+3,2026-07-13 08:00:00,Lê Hoàng Cường,,Vũ Thu Hương,Lê Minh Tâm,Completed,Delivered,Q.7 -> Q.1 -> Q.1 -> Thủ Đức,20.90,35000.00,600000.00,600000.00,0.00,Fully Collected,2026-07-13 12:00:00
+4,2026-07-19 09:00:00,Phạm Thu Dung,Shop Dung,Đỗ Minh Châu,Phạm Quốc Bảo,Completed,Delivered,Q.10 -> Q.1 -> Q.1 -> Q.5,12.10,40000.00,750000.00,750000.00,0.00,Fully Collected,2026-07-19 13:00:00
+5,2026-07-25 10:00:00,Hoàng Minh Đức,Shop Đức,Vũ Thu Hương,Hoàng Văn Đức,Completed,Delivered,Bình Thạnh -> Q.1 -> Q.1 -> Q.10,11.40,45000.00,0.00,0.00,0.00,No COD,2026-07-25 14:00:00
+6,2026-07-31 08:00:00,Võ Ngọc Hà,,Đỗ Minh Châu,Võ Thành Công,Completed,Delivered,Phú Nhuận -> Q.1 -> Q.1 -> Thủ Đức,17.10,50000.00,1200000.00,1200000.00,0.00,Fully Collected,2026-07-31 12:00:00
+7,2026-08-06 09:00:00,Đặng Quốc Huy,Shop Huy,Vũ Thu Hương,Bùi Quốc Hùng,Completed,Delivered,Thủ Đức -> Q.1 -> Q.1 -> Q.5,18.20,25000.00,1500000.00,1500000.00,0.00,Fully Collected,2026-08-06 13:00:00
+8,2026-08-12 10:00:00,Bùi Thanh Lan,Shop Lan,Đỗ Minh Châu,Đỗ Minh Sơn,Completed,Delivered,Q.3 -> Q.1 -> Q.1 -> Q.10,10.50,30000.00,1800000.00,1800000.00,0.00,Fully Collected,2026-08-12 14:00:00
+9,2026-08-18 08:00:00,Phan Minh Long,,Vũ Thu Hương,Ngô Thanh Phong,Completed,Delivered,Q.5 -> Q.1 -> Q.1 -> Phú Nhuận,10.50,35000.00,300000.00,300000.00,0.00,Fully Collected,2026-08-18 12:00:00
+10,2026-08-24 09:00:00,Đỗ Thị Mai,Shop Mai,Đỗ Minh Châu,Dương Văn Tùng,Completed,Delivered,Q.7 -> Q.1 -> Q.1 -> Q.3,12.70,40000.00,0.00,0.00,0.00,No COD,2026-08-24 13:00:00
+11,2026-08-30 10:00:00,Ngô Văn Nam,Shop Nam,Vũ Thu Hương,Đinh Công Minh,Completed,Delivered,Q.10 -> Q.1 -> Q.1 -> Q.7,14.80,45000.00,600000.00,600000.00,0.00,Fully Collected,2026-08-30 14:00:00
+12,2026-09-05 08:00:00,Hồ Ngọc Oanh,,Đỗ Minh Châu,Lương Văn Tài,Completed,Delivered,Bình Thạnh -> Q.1 -> Q.1 -> Phú Nhuận,9.80,50000.00,750000.00,750000.00,0.00,Fully Collected,2026-09-05 12:00:00
+13,2026-09-11 09:00:00,Dương Minh Phúc,Shop Phúc,Vũ Thu Hương,Nguyễn Văn Hải,Completed,Delivered,Phú Nhuận -> Q.1 -> Q.1 -> Q.3,8.90,25000.00,900000.00,900000.00,0.00,Fully Collected,2026-09-11 13:00:00
+14,2026-09-17 10:00:00,Vũ Thị Quỳnh,Shop Quỳnh,Đỗ Minh Châu,Trần Văn Khoa,Completed,Delivered,Thủ Đức -> Q.1 -> Q.1 -> Q.7,20.90,30000.00,1200000.00,1200000.00,0.00,Fully Collected,2026-09-17 14:00:00
+15,2026-09-23 08:00:00,Trịnh Văn Sơn,,Vũ Thu Hương,Lê Minh Tâm,Completed,Delivered,Q.3 -> Q.1 -> Q.1 -> Bình Thạnh,9.30,35000.00,0.00,0.00,0.00,No COD,2026-09-23 12:00:00
+16,2026-09-29 09:00:00,Nguyễn Thu Trang,Shop Trang,Đỗ Minh Châu,Phạm Quốc Bảo,Completed,Delivered,Q.5 -> Q.1 -> Q.1 -> Thủ Đức,18.20,40000.00,1800000.00,1800000.00,0.00,Fully Collected,2026-09-29 13:00:00
+17,2026-10-05 10:00:00,Lê Minh Tuấn,Shop Tuấn,Vũ Thu Hương,Hoàng Văn Đức,Completed,Delivered,Q.7 -> Q.1 -> Q.1 -> Q.5,14.30,45000.00,300000.00,300000.00,0.00,Fully Collected,2026-10-05 14:00:00
+18,2026-10-11 08:00:00,Trần Hải Uyên,,Đỗ Minh Châu,Võ Thành Công,Completed,Delivered,Q.10 -> Q.1 -> Q.1 -> Bình Thạnh,11.40,50000.00,450000.00,450000.00,0.00,Fully Collected,2026-10-11 12:00:00
+19,2026-10-17 09:00:00,Kiều Văn Vinh,Shop Vinh,Vũ Thu Hương,Bùi Quốc Hùng,Completed,Delivered,Bình Thạnh -> Q.1 -> Q.1 -> Thủ Đức,17.50,25000.00,600000.00,600000.00,0.00,Fully Collected,2026-10-17 13:00:00
+20,2026-10-23 10:00:00,Lâm Thị Yến,Shop Yến,Đỗ Minh Châu,Đỗ Minh Sơn,Completed,Delivered,Phú Nhuận -> Q.1 -> Q.1 -> Q.5,10.50,30000.00,0.00,0.00,0.00,No COD,2026-10-23 14:00:00
+21,2026-10-27 08:00:00,Nguyễn Văn An,Shop An,Vũ Thu Hương,Nguyễn Văn Hải,Cancelled,Cancelled,Q.3 -> Q.1 -> Q.1 -> Bình Thạnh,9.30,35000.00,900000.00,0.00,900000.00,Not Collected,
+22,2026-10-28 08:00:00,Trần Thị Bình,Shop Bình,Đỗ Minh Châu,Trần Văn Khoa,Cancelled,Cancelled,Q.5 -> Q.1 -> Q.1 -> Thủ Đức,18.20,40000.00,1200000.00,0.00,1200000.00,Not Collected,
+23,2026-10-29 08:00:00,Lê Hoàng Cường,,Vũ Thu Hương,Lê Minh Tâm,Cancelled,Cancelled,Q.7 -> Q.1 -> Q.1 -> Q.5,14.30,45000.00,1500000.00,0.00,1500000.00,Not Collected,
+24,2026-10-30 08:00:00,Phạm Thu Dung,Shop Dung,Đỗ Minh Châu,Phạm Quốc Bảo,Cancelled,Cancelled,Q.10 -> Q.1 -> Q.1 -> Bình Thạnh,11.40,50000.00,1800000.00,0.00,1800000.00,Not Collected,
+25,2026-10-31 08:00:00,Hoàng Minh Đức,Shop Đức,Vũ Thu Hương,Hoàng Văn Đức,Cancelled,Cancelled,Bình Thạnh -> Q.1 -> Q.1 -> Thủ Đức,17.50,25000.00,300000.00,0.00,300000.00,Not Collected,
+26,2026-11-19 08:00:00,Võ Ngọc Hà,,Đỗ Minh Châu,Nguyễn Văn Hải,In Progress,In Transit,Phú Nhuận -> Q.1 -> Q.1 -> Q.5,10.50,30000.00,450000.00,180000.00,270000.00,Partial,
+27,2026-11-19 11:00:00,Đặng Quốc Huy,Shop Huy,Vũ Thu Hương,Trần Văn Khoa,In Progress,In Transit,Thủ Đức -> Q.1 -> Q.1 -> Q.10,18.70,35000.00,600000.00,240000.00,360000.00,Partial,
+28,2026-11-20 08:00:00,Bùi Thanh Lan,Shop Lan,Đỗ Minh Châu,Lê Minh Tâm,In Progress,In Transit,Q.3 -> Q.1 -> Q.1 -> Phú Nhuận,8.90,40000.00,750000.00,300000.00,450000.00,Partial,
+29,2026-11-20 11:00:00,Phan Minh Long,,Vũ Thu Hương,Phạm Quốc Bảo,In Progress,In Transit,Q.5 -> Q.1 -> Q.1 -> Q.3,10.00,45000.00,900000.00,360000.00,540000.00,Partial,
+30,2026-11-21 08:00:00,Đỗ Thị Mai,Shop Mai,Đỗ Minh Châu,Hoàng Văn Đức,In Progress,In Transit,Q.7 -> Q.1 -> Q.1 -> Q.10,14.80,50000.00,1200000.00,480000.00,720000.00,Partial,
+31,2026-11-21 11:00:00,Ngô Văn Nam,Shop Nam,Vũ Thu Hương,Võ Thành Công,Assigned,In Transit,Q.10 -> Q.1 -> Q.1 -> Phú Nhuận,11.00,25000.00,0.00,0.00,0.00,No COD,
+32,2026-11-22 08:00:00,Hồ Ngọc Oanh,,Đỗ Minh Châu,Bùi Quốc Hùng,Assigned,In Transit,Bình Thạnh -> Q.1 -> Q.1 -> Q.3,9.30,30000.00,0.00,0.00,0.00,No COD,
+33,2026-11-22 11:00:00,Dương Minh Phúc,Shop Phúc,Vũ Thu Hương,Đỗ Minh Sơn,Assigned,In Transit,Phú Nhuận -> Q.1 -> Q.1 -> Q.7,13.20,35000.00,0.00,0.00,0.00,No COD,
+34,2026-11-23 08:00:00,Vũ Thị Quỳnh,Shop Quỳnh,Đỗ Minh Châu,Ngô Thanh Phong,Assigned,In Transit,Thủ Đức -> Q.1 -> Q.1 -> Bình Thạnh,17.50,40000.00,450000.00,0.00,450000.00,Not Collected,
+35,2026-11-23 11:00:00,Trịnh Văn Sơn,,Vũ Thu Hương,Dương Văn Tùng,Assigned,In Transit,Q.3 -> Q.1 -> Q.1 -> Thủ Đức,16.60,45000.00,0.00,0.00,0.00,No COD,
+36,2026-11-25 08:00:00,Nguyễn Thu Trang,Shop Trang,Đỗ Minh Châu,,,Pending,Q.5 -> Q.1 -> Q.1 -> Q.7,14.30,50000.00,750000.00,0.00,750000.00,Not Collected,
+37,2026-11-25 09:00:00,Lê Minh Tuấn,Shop Tuấn,Vũ Thu Hương,,,Pending,Q.7 -> Q.1 -> Q.1 -> Bình Thạnh,13.60,25000.00,900000.00,0.00,900000.00,Not Collected,
+38,2026-11-25 10:00:00,Trần Hải Uyên,,Đỗ Minh Châu,,,Pending,Q.10 -> Q.1 -> Q.1 -> Thủ Đức,18.70,30000.00,1200000.00,0.00,1200000.00,Not Collected,
+39,2026-11-26 08:00:00,Kiều Văn Vinh,Shop Vinh,Vũ Thu Hương,,,Pending,Bình Thạnh -> Q.1 -> Q.1 -> Q.5,10.90,35000.00,1500000.00,0.00,1500000.00,Not Collected,
+40,2026-11-26 09:00:00,Lâm Thị Yến,Shop Yến,Đỗ Minh Châu,,,Pending,Phú Nhuận -> Q.1 -> Q.1 -> Q.10,11.00,40000.00,0.00,0.00,0.00,No COD,
+41,2026-11-26 10:00:00,Nguyễn Văn An,Shop An,Vũ Thu Hương,,,Pending,Q.3 -> Q.1 -> Q.1 -> Thủ Đức,16.60,45000.00,300000.00,0.00,300000.00,Not Collected,
+42,2026-11-27 08:00:00,Trần Thị Bình,Shop Bình,Đỗ Minh Châu,,,Pending,Q.1 local,2.50,50000.00,450000.00,0.00,450000.00,Not Collected,
+43,2026-11-27 09:00:00,Lê Hoàng Cường,,Vũ Thu Hương,,,Pending,Q.1 -> Bình Thạnh,5.10,25000.00,600000.00,0.00,600000.00,Not Collected,
+44,2026-11-27 10:00:00,Phạm Thu Dung,Shop Dung,Đỗ Minh Châu,,,Pending,Q.1 -> Thủ Đức,12.40,30000.00,750000.00,0.00,750000.00,Not Collected,
+45,2026-11-28 08:00:00,Hoàng Minh Đức,Shop Đức,Vũ Thu Hương,,,Pending,Q.1 -> Q.5,5.80,35000.00,0.00,0.00,0.00,No COD,

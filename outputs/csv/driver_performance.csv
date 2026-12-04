@@ -1,0 +1,13 @@
+﻿driver_id,driver_name,region,driver_status,total_orders,successful_deliveries,failed_deliveries,active_assignments,success_rate_pct,avg_delivery_minutes
+1,Nguyễn Văn Hải,TP.HCM,Busy,4,2,0,1,100.00,195.0
+2,Trần Văn Khoa,TP.HCM,Busy,4,2,0,1,100.00,195.0
+3,Lê Minh Tâm,TP.HCM,Busy,4,2,0,1,100.00,195.0
+4,Phạm Quốc Bảo,TP.HCM,Busy,4,2,0,1,100.00,195.0
+5,Hoàng Văn Đức,TP.HCM,Busy,4,2,0,1,100.00,195.0
+6,Võ Thành Công,TP.HCM,Busy,3,2,0,1,100.00,220.0
+7,Bùi Quốc Hùng,TP.HCM,Busy,4,2,1,1,66.67,220.0
+8,Đỗ Minh Sơn,TP.HCM,Busy,4,2,1,1,66.67,220.0
+9,Ngô Thanh Phong,TP.HCM,Busy,3,1,1,1,50.00,220.0
+10,Dương Văn Tùng,TP.HCM,Busy,3,1,1,1,50.00,220.0
+11,Đinh Công Minh,TP.HCM,Available,2,1,1,0,50.00,220.0
+12,Lương Văn Tài,TP.HCM,Available,1,1,0,0,100.00,220.0

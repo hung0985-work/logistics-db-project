@@ -1,0 +1,10 @@
+﻿table_name,records,minimum,result
+customer,20,20,PASS
+staff,10,10,PASS
+driver,12,10,PASS
+route,15,15,PASS
+orders,45,40,PASS
+order_route,86,1,PASS
+assignment,40,1,PASS
+cod_collection,60,50,PASS
+payment,51,1,PASS
