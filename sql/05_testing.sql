@@ -551,10 +551,11 @@ BEGIN
     BEGIN
 
         DECLARE CONTINUE HANDLER FOR SQLSTATE '45000'
-        BEGIN
-            SET failed = TRUE;
-            GET DIAGNOSTICS CONDITION 1 msg = MESSAGE_TEXT;
-        END;
+BEGIN
+    GET STACKED DIAGNOSTICS CONDITION 1
+        msg = MESSAGE_TEXT;
+    SET failed = TRUE;
+END;
 
         CALL sp_assign_driver(o2, d, s, NOW());
 
