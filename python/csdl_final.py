@@ -41,7 +41,7 @@ assert MODE in {"cloud", "local"}
 import sys
 import subprocess
 subprocess.run([sys.executable, "-m", "pip", "install", "-q",
-                "mysql-connector-python>=8.0", "pandas", "matplotlib"], check=True)
+                "mysql-connector-python>=8.0", "pandas", "matplotlib", "ipython"], check=True)
 
 import os
 import re
