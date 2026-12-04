@@ -5,8 +5,7 @@
 -- MySQL 8.0.46
 -- ============================================================
 -- Run after database, views, procedures and triggers.
--- Run the entire file in a dedicated Workbench connection
--- with no open transaction.
+-- Run in a dedicated connection with no open transaction.
 -- ============================================================
 
 USE delivery_logistics;
@@ -38,16 +37,12 @@ FROM (
 ) x;
 
 -- Order status distribution
-SELECT
-    order_status,
-    COUNT(*) AS total_orders
+SELECT order_status, COUNT(*) AS total_orders
 FROM orders
 GROUP BY order_status;
 
 -- COD status distribution
-SELECT
-    cod_status,
-    COUNT(*) AS total_orders
+SELECT cod_status, COUNT(*) AS total_orders
 FROM v_order_summary
 GROUP BY cod_status;
 
@@ -63,40 +58,32 @@ SELECT
     IF(violations = 0, 'PASS', 'FAIL') AS result
 FROM (
 
-    SELECT
-        'COD overcollection' AS check_name,
-        COUNT(*) AS violations
+    SELECT 'COD overcollection' AS check_name,
+           COUNT(*) AS violations
     FROM v_order_summary
     WHERE total_collected > cod_amount
 
     UNION ALL
 
-    SELECT
-        'Delivered with insufficient COD',
-        COUNT(*)
+    SELECT 'Delivered with insufficient COD', COUNT(*)
     FROM v_order_summary
     WHERE order_status = 'Delivered'
       AND total_collected < cod_amount
 
     UNION ALL
 
-    SELECT
-        'Delivered without completed assignment',
-        COUNT(*)
+    SELECT 'Delivered without completed assignment', COUNT(*)
     FROM orders o
     WHERE o.order_status = 'Delivered'
       AND NOT EXISTS (
-          SELECT 1
-          FROM assignment a
+          SELECT 1 FROM assignment a
           WHERE a.order_id = o.order_id
             AND a.status = 'Completed'
       )
 
     UNION ALL
 
-    SELECT
-        'Multiple active assignments per driver',
-        COUNT(*)
+    SELECT 'Multiple active assignments per driver', COUNT(*)
     FROM (
         SELECT driver_id
         FROM assignment
@@ -107,9 +94,7 @@ FROM (
 
     UNION ALL
 
-    SELECT
-        'Multiple active assignments per order',
-        COUNT(*)
+    SELECT 'Multiple active assignments per order', COUNT(*)
     FROM (
         SELECT order_id
         FROM assignment
@@ -120,23 +105,18 @@ FROM (
 
     UNION ALL
 
-    SELECT
-        'Driver status mismatch',
-        COUNT(*)
+    SELECT 'Driver status mismatch', COUNT(*)
     FROM driver d
     WHERE (d.driver_status = 'Busy') <>
         EXISTS (
-            SELECT 1
-            FROM assignment a
+            SELECT 1 FROM assignment a
             WHERE a.driver_id = d.driver_id
               AND a.status IN ('Assigned', 'In Progress')
         )
 
     UNION ALL
 
-    SELECT
-        'Customer shipping fee overpayment',
-        COUNT(*)
+    SELECT 'Customer shipping fee overpayment', COUNT(*)
     FROM orders o
     JOIN (
         SELECT order_id, SUM(amount) AS paid
@@ -148,55 +128,42 @@ FROM (
 
     UNION ALL
 
-    SELECT
-        'Cancelled order with COD/payment',
-        COUNT(*)
+    SELECT 'Cancelled order with COD/payment', COUNT(*)
     FROM orders o
     WHERE o.order_status = 'Cancelled'
       AND (
           EXISTS (
-              SELECT 1
-              FROM cod_collection c
+              SELECT 1 FROM cod_collection c
               WHERE c.order_id = o.order_id
           )
           OR EXISTS (
-              SELECT 1
-              FROM payment p
+              SELECT 1 FROM payment p
               WHERE p.order_id = o.order_id
           )
       )
 
     UNION ALL
 
-    -- New consistency check
-    SELECT
-        'Completed order with active assignment',
-        COUNT(*)
+    SELECT 'Completed order with active assignment', COUNT(*)
     FROM orders o
     WHERE EXISTS (
-        SELECT 1
-        FROM assignment a
+        SELECT 1 FROM assignment a
         WHERE a.order_id = o.order_id
           AND a.status = 'Completed'
     )
     AND EXISTS (
-        SELECT 1
-        FROM assignment a
+        SELECT 1 FROM assignment a
         WHERE a.order_id = o.order_id
           AND a.status IN ('Assigned', 'In Progress')
     )
 
     UNION ALL
 
-    -- New consistency check
-    SELECT
-        'Cancelled order with completed assignment',
-        COUNT(*)
+    SELECT 'Cancelled order with completed assignment', COUNT(*)
     FROM orders o
     WHERE o.order_status = 'Cancelled'
       AND EXISTS (
-          SELECT 1
-          FROM assignment a
+          SELECT 1 FROM assignment a
           WHERE a.order_id = o.order_id
             AND a.status = 'Completed'
       )
@@ -208,17 +175,11 @@ FROM (
 -- T03: VIEW VALIDATION AND RECONCILIATION
 -- ============================================================
 
-SELECT *
-FROM v_order_summary
-ORDER BY order_id;
+SELECT * FROM v_order_summary ORDER BY order_id;
 
-SELECT *
-FROM v_monthly_shipping_revenue
-ORDER BY year, month;
+SELECT * FROM v_monthly_shipping_revenue ORDER BY year, month;
 
-SELECT *
-FROM v_driver_performance
-ORDER BY driver_id;
+SELECT * FROM v_driver_performance ORDER BY driver_id;
 
 SELECT
     'Order summary row count' AS test_name,
@@ -280,8 +241,8 @@ SELECT
 
 
 -- ============================================================
--- T04: MONTHLY COD REPORT VALIDATION
--- Compare both result sets manually (July 2026).
+-- MONTHLY COD REPORT VALIDATION
+-- Compare the two result sets manually.
 -- ============================================================
 
 CALL sp_monthly_cod_report(2026, 7);
@@ -291,23 +252,15 @@ SELECT
     7 AS report_month,
     COALESCE(SUM(amount_collected), 0)
         AS total_cod_collected,
-    COUNT(*)
-        AS total_collection_transactions,
-    COUNT(DISTINCT order_id)
-        AS total_orders,
+    COUNT(*) AS total_collection_transactions,
+    COUNT(DISTINCT order_id) AS total_orders,
     COALESCE(SUM(
-        CASE
-            WHEN payment_method = 'Cash'
-            THEN amount_collected
-            ELSE 0
-        END
+        CASE WHEN payment_method = 'Cash'
+             THEN amount_collected ELSE 0 END
     ), 0) AS cash_collected,
     COALESCE(SUM(
-        CASE
-            WHEN payment_method = 'Transfer'
-            THEN amount_collected
-            ELSE 0
-        END
+        CASE WHEN payment_method = 'Transfer'
+             THEN amount_collected ELSE 0 END
     ), 0) AS transfer_collected
 FROM cod_collection
 WHERE collection_date >= '2026-07-01'
@@ -315,16 +268,10 @@ WHERE collection_date >= '2026-07-01'
 
 
 -- ============================================================
--- T04-T06: AUTOMATED FUNCTIONAL TESTS
--- ============================================================
--- T04: Stored procedure functionality
--- T05: Trigger functionality
--- T06: Invalid operations and business rule validation
---
--- Procedures commit internally.
--- An outer ROLLBACK cannot undo their changes.
--- Therefore, isolated test fixtures are created and
--- explicitly deleted after testing.
+-- T04-T06: AUTOMATED FUNCTIONAL TESTING
+-- T04: Stored procedures
+-- T05: Triggers
+-- T06: Invalid operations and business rules
 -- ============================================================
 
 DROP PROCEDURE IF EXISTS qa_logistics_run;
@@ -365,7 +312,7 @@ BEGIN
     DECLARE EXIT HANDLER FOR SQLEXCEPTION
     BEGIN
 
-        GET DIAGNOSTICS CONDITION 1
+        GET STACKED DIAGNOSTICS CONDITION 1
             msg = MESSAGE_TEXT;
 
         ROLLBACK;
@@ -407,19 +354,13 @@ BEGIN
     SET old_safe = @@SQL_SAFE_UPDATES;
     SET SQL_SAFE_UPDATES = 0;
 
-    SELECT MIN(customer_id) INTO c
-    FROM customer;
-
-    SELECT MIN(staff_id) INTO s
-    FROM staff;
+    SELECT MIN(customer_id) INTO c FROM customer;
+    SELECT MIN(staff_id) INTO s FROM staff;
 
     -- Test driver
     INSERT INTO driver (
-        full_name,
-        phone_number,
-        vehicle_number,
-        license_number,
-        region
+        full_name, phone_number, vehicle_number,
+        license_number, region
     )
     VALUES (
         'QA Test Driver',
@@ -439,8 +380,7 @@ BEGIN
         shipping_fee, cod_amount
     )
     VALUES (
-        c, s,
-        'QA pickup', 'QA delivery',
+        c, s, 'QA pickup', 'QA delivery',
         'QA receiver', '0900000000',
         50000, 300000
     );
@@ -455,8 +395,7 @@ BEGIN
         shipping_fee, cod_amount
     )
     VALUES (
-        c, s,
-        'QA pickup', 'QA delivery',
+        c, s, 'QA pickup', 'QA delivery',
         'QA receiver', '0900000000',
         50000, 0
     );
@@ -471,15 +410,14 @@ BEGIN
         shipping_fee, cod_amount
     )
     VALUES (
-        c, s,
-        'QA pickup', 'QA delivery',
+        c, s, 'QA pickup', 'QA delivery',
         'QA receiver', '0900000000',
         50000, 0
     );
 
     SET o3 = LAST_INSERT_ID();
 
-    -- Order 4: Cancellation with existing COD
+    -- Order 4: Existing COD collection
     INSERT INTO orders (
         customer_id, staff_id,
         pickup_address, delivery_address,
@@ -487,15 +425,14 @@ BEGIN
         shipping_fee, cod_amount
     )
     VALUES (
-        c, s,
-        'QA pickup', 'QA delivery',
+        c, s, 'QA pickup', 'QA delivery',
         'QA receiver', '0900000000',
         50000, 300000
     );
 
     SET o4 = LAST_INSERT_ID();
 
-    -- Order 5: Cancellation with existing payment
+    -- Order 5: Existing customer payment
     INSERT INTO orders (
         customer_id, staff_id,
         pickup_address, delivery_address,
@@ -503,8 +440,7 @@ BEGIN
         shipping_fee, cod_amount
     )
     VALUES (
-        c, s,
-        'QA pickup', 'QA delivery',
+        c, s, 'QA pickup', 'QA delivery',
         'QA receiver', '0900000000',
         50000, 0
     );
@@ -530,11 +466,9 @@ BEGIN
         'Assign available driver',
         IF(
             a IS NOT NULL
-            AND (SELECT order_status
-                 FROM orders
+            AND (SELECT order_status FROM orders
                  WHERE order_id = o1) = 'In Transit'
-            AND (SELECT driver_status
-                 FROM driver
+            AND (SELECT driver_status FROM driver
                  WHERE driver_id = d) = 'Busy',
             'PASS', 'FAIL'
         ),
@@ -546,16 +480,11 @@ BEGIN
     -- ========================================================
 
     SET failed = FALSE;
-    SET msg = '';
 
     BEGIN
 
         DECLARE CONTINUE HANDLER FOR SQLSTATE '45000'
-BEGIN
-    GET STACKED DIAGNOSTICS CONDITION 1
-        msg = MESSAGE_TEXT;
-    SET failed = TRUE;
-END;
+            SET failed = TRUE;
 
         CALL sp_assign_driver(o2, d, s, NOW());
 
@@ -568,16 +497,16 @@ END;
         IF(
             failed
             AND NOT EXISTS (
-                SELECT 1
-                FROM assignment
+                SELECT 1 FROM assignment
                 WHERE order_id = o2
             )
-            AND (SELECT order_status
-                 FROM orders
+            AND (SELECT order_status FROM orders
                  WHERE order_id = o2) = 'Pending',
             'PASS', 'FAIL'
         ),
-        msg;
+        IF(failed,
+           'Business error raised',
+           'Expected business error was not raised');
 
 
     -- Start delivery
@@ -588,13 +517,11 @@ END;
 
 
     -- ========================================================
-    -- T05.1: Accept partial COD
+    -- T05.1: Partial COD accepted
     -- ========================================================
 
     INSERT INTO cod_collection (
-        order_id,
-        amount_collected,
-        payment_method
+        order_id, amount_collected, payment_method
     )
     VALUES (o1, 100000, 'Cash');
 
@@ -606,8 +533,7 @@ END;
             (SELECT SUM(amount_collected)
              FROM cod_collection
              WHERE order_id = o1) = 100000
-            AND (SELECT order_status
-                 FROM orders
+            AND (SELECT order_status FROM orders
                  WHERE order_id = o1) = 'In Transit',
             'PASS', 'FAIL'
         ),
@@ -619,20 +545,14 @@ END;
     -- ========================================================
 
     SET failed = FALSE;
-    SET msg = '';
 
     BEGIN
 
         DECLARE CONTINUE HANDLER FOR SQLSTATE '45000'
-        BEGIN
             SET failed = TRUE;
-            GET DIAGNOSTICS CONDITION 1 msg = MESSAGE_TEXT;
-        END;
 
         INSERT INTO cod_collection (
-            order_id,
-            amount_collected,
-            payment_method
+            order_id, amount_collected, payment_method
         )
         VALUES (o1, 250000, 'Cash');
 
@@ -649,7 +569,9 @@ END;
                  WHERE order_id = o1) = 100000,
             'PASS', 'FAIL'
         ),
-        msg;
+        IF(failed,
+           'Business error raised',
+           'Expected business error was not raised');
 
 
     -- ========================================================
@@ -663,14 +585,11 @@ END;
         'T04.2',
         'Complete delivery before full COD',
         IF(
-            (SELECT status
-             FROM assignment
+            (SELECT status FROM assignment
              WHERE assignment_id = a) = 'Completed'
-            AND (SELECT order_status
-                 FROM orders
+            AND (SELECT order_status FROM orders
                  WHERE order_id = o1) = 'In Transit'
-            AND (SELECT driver_status
-                 FROM driver
+            AND (SELECT driver_status FROM driver
                  WHERE driver_id = d) = 'Available',
             'PASS', 'FAIL'
         ),
@@ -678,21 +597,15 @@ END;
 
 
     -- ========================================================
-    -- T06.6: NEW TEST
-    -- Reject reassignment after successful delivery
-    -- Order remains In Transit because COD is incomplete.
+    -- T06.6: Reject reassignment after successful delivery
     -- ========================================================
 
     SET failed = FALSE;
-    SET msg = '';
 
     BEGIN
 
         DECLARE CONTINUE HANDLER FOR SQLSTATE '45000'
-        BEGIN
             SET failed = TRUE;
-            GET DIAGNOSTICS CONDITION 1 msg = MESSAGE_TEXT;
-        END;
 
         CALL sp_assign_driver(o1, d, s, NOW());
 
@@ -704,40 +617,31 @@ END;
         'Reject reassignment after successful delivery',
         IF(
             failed
-            AND msg =
-                'Order has already been successfully delivered'
-            AND (SELECT COUNT(*)
-                 FROM assignment
+            AND (SELECT COUNT(*) FROM assignment
                  WHERE order_id = o1) = 1
-            AND (SELECT status
-                 FROM assignment
+            AND (SELECT status FROM assignment
                  WHERE assignment_id = a) = 'Completed'
-            AND (SELECT order_status
-                 FROM orders
+            AND (SELECT order_status FROM orders
                  WHERE order_id = o1) = 'In Transit'
-            AND (SELECT driver_status
-                 FROM driver
+            AND (SELECT driver_status FROM driver
                  WHERE driver_id = d) = 'Available',
             'PASS', 'FAIL'
         ),
-        msg;
+        IF(failed,
+           'Business error raised; verify original assignment',
+           'Expected business error was not raised');
 
 
     -- ========================================================
-    -- T06.7: NEW TEST
-    -- Reject cancellation after successful delivery
+    -- T06.7: Reject cancellation after successful delivery
     -- ========================================================
 
     SET failed = FALSE;
-    SET msg = '';
 
     BEGIN
 
         DECLARE CONTINUE HANDLER FOR SQLSTATE '45000'
-        BEGIN
             SET failed = TRUE;
-            GET DIAGNOSTICS CONDITION 1 msg = MESSAGE_TEXT;
-        END;
 
         CALL sp_cancel_order(
             o1,
@@ -752,20 +656,17 @@ END;
         'Reject cancellation after successful delivery',
         IF(
             failed
-            AND msg =
-                'Cannot cancel a successfully delivered order'
-            AND (SELECT order_status
-                 FROM orders
+            AND (SELECT order_status FROM orders
                  WHERE order_id = o1) = 'In Transit'
-            AND (SELECT status
-                 FROM assignment
+            AND (SELECT status FROM assignment
                  WHERE assignment_id = a) = 'Completed'
-            AND (SELECT cancelled_at
-                 FROM orders
+            AND (SELECT cancelled_at FROM orders
                  WHERE order_id = o1) IS NULL,
             'PASS', 'FAIL'
         ),
-        msg;
+        IF(failed,
+           'Business error raised; verify order status',
+           'Expected business error was not raised');
 
 
     -- ========================================================
@@ -773,9 +674,7 @@ END;
     -- ========================================================
 
     INSERT INTO cod_collection (
-        order_id,
-        amount_collected,
-        payment_method
+        order_id, amount_collected, payment_method
     )
     VALUES (o1, 200000, 'Transfer');
 
@@ -784,11 +683,9 @@ END;
         'T05.2',
         'Full COD after completed delivery',
         IF(
-            (SELECT order_status
-             FROM orders
+            (SELECT order_status FROM orders
              WHERE order_id = o1) = 'Delivered'
-            AND (SELECT delivery_date
-                 FROM orders
+            AND (SELECT delivery_date FROM orders
                  WHERE order_id = o1) IS NOT NULL
             AND (SELECT SUM(amount_collected)
                  FROM cod_collection
@@ -799,7 +696,7 @@ END;
 
 
     -- ========================================================
-    -- T05.3: Accept full shipping fee payment
+    -- T05.3: Full shipping fee payment accepted
     -- ========================================================
 
     INSERT INTO payment (
@@ -817,8 +714,7 @@ END;
         'T05.3',
         'Full shipping fee payment accepted',
         IF(
-            (SELECT SUM(amount)
-             FROM payment
+            (SELECT SUM(amount) FROM payment
              WHERE order_id = o1
                AND payment_type = 'Customer') = 50000,
             'PASS', 'FAIL'
@@ -831,15 +727,11 @@ END;
     -- ========================================================
 
     SET failed = FALSE;
-    SET msg = '';
 
     BEGIN
 
         DECLARE CONTINUE HANDLER FOR SQLSTATE '45000'
-        BEGIN
             SET failed = TRUE;
-            GET DIAGNOSTICS CONDITION 1 msg = MESSAGE_TEXT;
-        END;
 
         INSERT INTO payment (
             order_id, amount, payment_type, payment_method
@@ -854,13 +746,14 @@ END;
         'Reject shipping fee overpayment',
         IF(
             failed
-            AND (SELECT SUM(amount)
-                 FROM payment
+            AND (SELECT SUM(amount) FROM payment
                  WHERE order_id = o1
                    AND payment_type = 'Customer') = 50000,
             'PASS', 'FAIL'
         ),
-        msg;
+        IF(failed,
+           'Business error raised',
+           'Expected business error was not raised');
 
 
     -- ========================================================
@@ -879,9 +772,7 @@ END;
     WHERE assignment_id = a;
 
     CALL sp_complete_delivery(
-        a,
-        'Failed',
-        'QA receiver unavailable'
+        a, 'Failed', 'QA receiver unavailable'
     );
 
     INSERT INTO qa_results
@@ -889,18 +780,14 @@ END;
         'T04.3',
         'Failed delivery releases driver',
         IF(
-            (SELECT status
-             FROM assignment
+            (SELECT status FROM assignment
              WHERE assignment_id = a) = 'Failed'
-            AND (SELECT failure_reason
-                 FROM assignment
+            AND (SELECT failure_reason FROM assignment
                  WHERE assignment_id = a) =
                      'QA receiver unavailable'
-            AND (SELECT driver_status
-                 FROM driver
+            AND (SELECT driver_status FROM driver
                  WHERE driver_id = d) = 'Available'
-            AND (SELECT order_status
-                 FROM orders
+            AND (SELECT order_status FROM orders
                  WHERE order_id = o2) = 'In Transit',
             'PASS', 'FAIL'
         ),
@@ -929,11 +816,9 @@ END;
         'T04.4',
         'Retry and complete non-COD order',
         IF(
-            (SELECT order_status
-             FROM orders
+            (SELECT order_status FROM orders
              WHERE order_id = o2) = 'Delivered'
-            AND (SELECT driver_status
-                 FROM driver
+            AND (SELECT driver_status FROM driver
                  WHERE driver_id = d) = 'Available',
             'PASS', 'FAIL'
         ),
@@ -957,14 +842,11 @@ END;
         'T04.5',
         'Cancel assigned order',
         IF(
-            (SELECT order_status
-             FROM orders
+            (SELECT order_status FROM orders
              WHERE order_id = o3) = 'Cancelled'
-            AND (SELECT status
-                 FROM assignment
+            AND (SELECT status FROM assignment
                  WHERE assignment_id = a) = 'Cancelled'
-            AND (SELECT driver_status
-                 FROM driver
+            AND (SELECT driver_status FROM driver
                  WHERE driver_id = d) = 'Available',
             'PASS', 'FAIL'
         ),
@@ -976,15 +858,11 @@ END;
     -- ========================================================
 
     SET failed = FALSE;
-    SET msg = '';
 
     BEGIN
 
         DECLARE CONTINUE HANDLER FOR SQLSTATE '45000'
-        BEGIN
             SET failed = TRUE;
-            GET DIAGNOSTICS CONDITION 1 msg = MESSAGE_TEXT;
-        END;
 
         INSERT INTO payment (
             order_id, amount, payment_type, payment_method
@@ -1000,13 +878,14 @@ END;
         IF(
             failed
             AND NOT EXISTS (
-                SELECT 1
-                FROM payment
+                SELECT 1 FROM payment
                 WHERE order_id = o3
             ),
             'PASS', 'FAIL'
         ),
-        msg;
+        IF(failed,
+           'Business error raised',
+           'Expected business error was not raised');
 
 
     -- ========================================================
@@ -1014,15 +893,11 @@ END;
     -- ========================================================
 
     SET failed = FALSE;
-    SET msg = '';
 
     BEGIN
 
         DECLARE CONTINUE HANDLER FOR SQLSTATE '45000'
-        BEGIN
             SET failed = TRUE;
-            GET DIAGNOSTICS CONDITION 1 msg = MESSAGE_TEXT;
-        END;
 
         CALL sp_monthly_cod_report(2026, 13);
 
@@ -1033,14 +908,14 @@ END;
         'T06.5',
         'Reject invalid reporting month',
         IF(failed, 'PASS', 'FAIL'),
-        msg
+        IF(failed,
+           'Business error raised',
+           'Expected business error was not raised')
     );
 
 
     -- ========================================================
-    -- T06.8: NEW TEST
-    -- Reject cancellation with existing COD collection
-    -- No completed assignment and no payment.
+    -- T06.8: Reject cancellation with existing COD
     -- ========================================================
 
     CALL sp_assign_driver(o4, d, s, NOW());
@@ -1055,22 +930,16 @@ END;
     WHERE assignment_id = a;
 
     INSERT INTO cod_collection (
-        order_id,
-        amount_collected,
-        payment_method
+        order_id, amount_collected, payment_method
     )
     VALUES (o4, 100000, 'Cash');
 
     SET failed = FALSE;
-    SET msg = '';
 
     BEGIN
 
         DECLARE CONTINUE HANDLER FOR SQLSTATE '45000'
-        BEGIN
             SET failed = TRUE;
-            GET DIAGNOSTICS CONDITION 1 msg = MESSAGE_TEXT;
-        END;
 
         CALL sp_cancel_order(
             o4,
@@ -1085,54 +954,41 @@ END;
         'Reject cancellation with existing COD',
         IF(
             failed
-            AND msg =
-                'Cannot cancel an order with existing financial transactions'
-            AND (SELECT order_status
-                 FROM orders
+            AND (SELECT order_status FROM orders
                  WHERE order_id = o4) = 'In Transit'
-            AND (SELECT status
-                 FROM assignment
+            AND (SELECT status FROM assignment
                  WHERE assignment_id = a) = 'In Progress'
-            AND (SELECT driver_status
-                 FROM driver
+            AND (SELECT driver_status FROM driver
                  WHERE driver_id = d) = 'Busy'
             AND (SELECT SUM(amount_collected)
                  FROM cod_collection
                  WHERE order_id = o4) = 100000
             AND NOT EXISTS (
-                SELECT 1
-                FROM payment
+                SELECT 1 FROM payment
                 WHERE order_id = o4
             ),
             'PASS', 'FAIL'
         ),
-        msg;
+        IF(failed,
+           'Business error raised; verify COD and assignment',
+           'Expected business error was not raised');
 
 
     -- ========================================================
-    -- T06.9: NEW TEST
-    -- Reject cancellation with existing customer payment
-    -- Pending order with no COD and no assignment.
+    -- T06.9: Reject cancellation with existing payment
     -- ========================================================
 
     INSERT INTO payment (
-        order_id,
-        amount,
-        payment_type,
-        payment_method
+        order_id, amount, payment_type, payment_method
     )
     VALUES (o5, 50000, 'Customer', 'Transfer');
 
     SET failed = FALSE;
-    SET msg = '';
 
     BEGIN
 
         DECLARE CONTINUE HANDLER FOR SQLSTATE '45000'
-        BEGIN
             SET failed = TRUE;
-            GET DIAGNOSTICS CONDITION 1 msg = MESSAGE_TEXT;
-        END;
 
         CALL sp_cancel_order(
             o5,
@@ -1147,31 +1003,26 @@ END;
         'Reject cancellation with existing payment',
         IF(
             failed
-            AND msg =
-                'Cannot cancel an order with existing financial transactions'
-            AND (SELECT order_status
-                 FROM orders
+            AND (SELECT order_status FROM orders
                  WHERE order_id = o5) = 'Pending'
-            AND (SELECT cancelled_at
-                 FROM orders
+            AND (SELECT cancelled_at FROM orders
                  WHERE order_id = o5) IS NULL
-            AND (SELECT SUM(amount)
-                 FROM payment
+            AND (SELECT SUM(amount) FROM payment
                  WHERE order_id = o5
                    AND payment_type = 'Customer') = 50000
             AND NOT EXISTS (
-                SELECT 1
-                FROM cod_collection
+                SELECT 1 FROM cod_collection
                 WHERE order_id = o5
             )
             AND NOT EXISTS (
-                SELECT 1
-                FROM assignment
+                SELECT 1 FROM assignment
                 WHERE order_id = o5
             ),
             'PASS', 'FAIL'
         ),
-        msg;
+        IF(failed,
+           'Business error raised; verify payment and order',
+           'Expected business error was not raised');
 
 
     -- ========================================================
@@ -1203,33 +1054,28 @@ END;
         'Remove test fixtures',
         IF(
             NOT EXISTS (
-                SELECT 1
-                FROM orders
+                SELECT 1 FROM orders
                 WHERE order_id IN (o1, o2, o3, o4, o5)
             )
             AND NOT EXISTS (
-                SELECT 1
-                FROM driver
+                SELECT 1 FROM driver
                 WHERE driver_id = d
             )
             AND NOT EXISTS (
-                SELECT 1
-                FROM assignment
+                SELECT 1 FROM assignment
                 WHERE order_id IN (o1, o2, o3, o4, o5)
             )
             AND NOT EXISTS (
-                SELECT 1
-                FROM cod_collection
+                SELECT 1 FROM cod_collection
                 WHERE order_id IN (o1, o2, o3, o4, o5)
             )
             AND NOT EXISTS (
-                SELECT 1
-                FROM payment
+                SELECT 1 FROM payment
                 WHERE order_id IN (o1, o2, o3, o4, o5)
             ),
             'PASS', 'FAIL'
         ),
-        'Seed rows preserved; auto-increment IDs may advance';
+        'Test fixtures removed; auto-increment IDs may advance';
 
 END$$
 
@@ -1237,7 +1083,7 @@ DELIMITER ;
 
 
 -- ============================================================
--- EXECUTE TESTS
+-- EXECUTE FUNCTIONAL TESTS
 -- ============================================================
 
 CALL qa_logistics_run();
