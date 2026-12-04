@@ -29,7 +29,7 @@ This notebook connects Python to a real MySQL database, retrieves management inf
 Select `cloud` for a standard hosted Google Colab session (recommended for grading). Select `local` when using a local Jupyter kernel or Colab local runtime on a machine with the project database already installed. Run the cells in order. For local runtime instructions see [Google Colab documentation](https://research.google.com/colaboratory/local-runtimes.html).
 """
 
-MODE = "local" # @param ["cloud", "local"]
+MODE = "cloud" # @param ["cloud", "local"]
 REPO = "hung0985-work/logistics-db-project"
 REF = "main"
 LOCAL_HOST = "127.0.0.1"
@@ -205,7 +205,7 @@ if MODE == "cloud":
     "02_views.sql",
     "03_procedures.sql",
     "04_triggers.sql"
-    ]        
+]
 
     db_name = (
         "delivery_logistics_demo_"
@@ -603,5 +603,5 @@ print("MySQL connection closed.")
 """## Conclusion
 The notebook demonstrates Python–MySQL integration through actual SQL views and a stored procedure. The analytics cover order demand, delivery status, shipping fees, COD collection, driver performance and customer payment completion. The reconciliation check verifies consistency between three sources of COD totals. Findings describe the synthetic sample only and should not be generalized to real logistics operations.
 
-**Reproducibility:** Hosted Colab recreates the database from the repository scripts. Local mode uses the installed database as-is. SQL functional testing is provided separately in `sql/06_testing.sql`.
+**Reproducibility:** Hosted Colab recreates the database from the repository scripts. Local mode uses the installed database as-is. SQL functional testing is provided separately in `sql/05_testing.sql`.
 """
