@@ -19,7 +19,7 @@ CREATE VIEW v_order_summary AS
 SELECT
     o.order_id                                   AS order_id,
     o.order_date                                 AS order_date,
-    c.full_name                                  AS customer_name,/Run after 01
+    c.full_name                                  AS customer_name,
     c.business_name                              AS business_name,
     s.full_name                                  AS created_by_staff,
     d.full_name                                  AS driver_name,
