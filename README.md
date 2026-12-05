@@ -13,6 +13,7 @@ logistics-db-project/
 │   ├── 03_procedures.sql    # 4 stored procedures (Part C)
 │   ├── 04_triggers.sql      # 3 triggers (Part C)
 │   └── 05_testing.sql       # Data checks and automated tests (18 tests)
+│   └── 0_full_database.sql  # All-in-one: schema, data, views, procedures, triggers
 ├── python/
 │   ├── CSDL_Final.ipynb     # Main notebook (Google Colab or local Jupyter)
 │   ├── csdl_final.py        # Same code exported as a script
