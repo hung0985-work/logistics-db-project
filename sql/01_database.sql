@@ -1,4 +1,4 @@
--- Delivery & Logistics Management System | Database C
+-- 01_database.sql | Delivery & Logistics Management System
 -- MySQL 8.0.16+ (enforced CHECK constraints)
 CREATE DATABASE IF NOT EXISTS delivery_logistics
     CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
@@ -142,9 +142,9 @@ CREATE TABLE payment (
 SHOW TABLES;
 
 -- =============================================================
--- 02_sample_data.sql | Delivery & Logistics Management System
+-- SAMPLE DATA | Delivery & Logistics Management System
 -- MySQL 8.0.46 | Deterministic synthetic historical data
--- Run AFTER 01_schema.sql and BEFORE 04_triggers.sql on a fresh DB.
+-- Inserted after the table definitions above and BEFORE 04_triggers.sql.
 -- WARNING: This seed replaces ALL data in the nine project tables.
 -- On an existing DB with triggers installed, run the optional reset
 -- instructions below, then reinstall triggers using 04_triggers.sql.
