@@ -1,7 +1,7 @@
 -- =============================================================
 -- 02_views.sql  |  Delivery & Logistics Management System
 -- Views: v_order_summary, v_monthly_shipping_revenue, v_driver_performance
--- Run after 01_database.sql and 02_sample_data.sql
+-- Run after 01_database.sql
 -- Note: one-to-many tables (cod_collection, assignment, order_route) are
 -- pre-aggregated in derived tables before joining, so totals are not
 -- multiplied by join fan-out.
