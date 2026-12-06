@@ -24,7 +24,7 @@ logistics-db-project/
 │   └── image/                # 7 analytical charts (PNG)
 ├── report/
 │   ├── ERD.png                # Entity-relationship diagram
-│   └── Final project report   # Project documentation (PDF)
+│   └── [GROUP1]-Final_Report_Delivery_Logistics.pdf   # Project documentation (PDF)
 └── README.md
 ```
 
