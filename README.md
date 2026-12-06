@@ -291,5 +291,5 @@ The project exports eight analytical result tables, available in [`outputs/csv/`
 
 ## Documents
 
-- **Final Report:** [Delivery & Logistics Management System — Final Project Report](report/)
+- **Final Report:** [Delivery & Logistics Management System — Final Project Report](report/%5BGROUP1%5D-Final_Report_Delivery_Logistics.pdf)
 - **Entity-Relationship Diagram (ERD):** [ERD.png](report/ERD.png)
