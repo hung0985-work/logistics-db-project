@@ -152,9 +152,9 @@ CREATE TABLE payment (
 SHOW TABLES;
 
 -- =============================================================
--- 02_sample_data.sql | Delivery & Logistics Management System
+-- SAMPLE DATA | Delivery & Logistics Management System
 -- MySQL 8.0.46 | Deterministic synthetic historical data
--- Run AFTER 01_schema.sql and BEFORE 04_triggers.sql on a fresh DB.
+-- Inserted after the table definitions above and BEFORE the triggers.
 -- WARNING: This seed replaces ALL data in the nine project tables.
 -- On an existing DB with triggers installed, run the optional reset
 -- instructions below, then reinstall triggers using 04_triggers.sql.
