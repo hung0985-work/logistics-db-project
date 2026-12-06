@@ -12,7 +12,7 @@ logistics-db-project/
 │   ├── 02_views.sql         # 3 views (Part C)
 │   ├── 03_procedures.sql    # 4 stored procedures (Part C)
 │   ├── 04_triggers.sql      # 3 triggers (Part C)
-│   └── 05_testing.sql       # Data checks and automated tests (18 tests)
+│   ├── 05_testing.sql       # Data checks and automated tests (18 tests)
 │   └── 0_full_database.sql  # All-in-one: schema, data, views, procedures, triggers
 ├── python/
 │   ├── CSDL_Final.ipynb     # Main notebook (Google Colab or local Jupyter)
@@ -92,7 +92,14 @@ Sample data is inserted directly in its final state. The stored procedures and t
 
 ### 1. Create the database
 
-Run the scripts in order, from MySQL Workbench (File → Open SQL Script → Execute) or the command line:
+**Option A – one file (recommended).** Run `0_full_database.sql`, which drops any existing `delivery_logistics` database and builds everything in one step:
+
+```bash
+cd sql
+mysql -u root -p < 0_full_database.sql
+```
+
+**Option B – separate scripts.** Run the four scripts in order, from MySQL Workbench (File → Open SQL Script → Execute) or the command line:
 
 ```bash
 cd sql
@@ -102,7 +109,7 @@ mysql -u root -p < 03_procedures.sql
 mysql -u root -p < 04_triggers.sql
 ```
 
-`01_database.sql` replaces all data in the project tables. To start completely fresh, run `DROP DATABASE IF EXISTS delivery_logistics;` first.
+Option B must be run on a fresh database, because the tables are created without `IF NOT EXISTS`. To rebuild, run `DROP DATABASE IF EXISTS delivery_logistics;` first.
 
 ### 2. Run the tests
 
