@@ -144,5 +144,7 @@ The notebook validates the sample data, queries the three views, calls `sp_month
 
 ## Documents
 
-- Final report: `report/` (to be added)
-- ERD: `report/` (to be added)
+## Documents
+
+- **Final Report:** [Delivery & Logistics Database Project](report/)
+- **Entity-Relationship Diagram (ERD):** [ERD.png](report/ERD.png)
